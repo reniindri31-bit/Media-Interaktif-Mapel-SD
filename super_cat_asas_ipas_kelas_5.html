@@ -1,0 +1,2189 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Super Cat ASAS IPAS Kelas 5 - Latihan Soal Interaktif</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka & Nunito -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+        .font-game {
+            font-family: 'Fredoka', sans-serif;
+        }
+        .btn-3d {
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+        .btn-3d:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5) !important;
+        }
+        .btn-3d-amber { box-shadow: 0 4px 0 #b45309; }
+        .btn-3d-indigo { box-shadow: 0 4px 0 #3730a3; }
+        .btn-3d-emerald { box-shadow: 0 4px 0 #047857; }
+        .btn-3d-rose { box-shadow: 0 4px 0 #9f1239; }
+        .btn-3d-slate { box-shadow: 0 4px 0 #1e293b; }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-float {
+            animation: floatSlow 2.6s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 h-screen w-screen flex flex-col items-center justify-center relative">
+
+<!-- Kontainer Utama Game -->
+<div id="game-wrapper" class="relative w-full h-full max-w-6xl max-h-[820px] sm:rounded-3xl overflow-hidden shadow-2xl border-0 sm:border-4 border-slate-800 bg-slate-950 flex flex-col">
+
+    <!-- Canvas Game Platformer -->
+    <canvas id="gameCanvas" class="w-full h-full block"></canvas>
+
+    <!-- ========================================================= -->
+    <!-- HUD ATAS SAAT BERMAIN -->
+    <!-- ========================================================= -->
+    <div id="hud-top" class="hidden absolute top-0 left-0 right-0 p-2 sm:p-4 flex flex-wrap items-center justify-between gap-2 pointer-events-none z-20">
+        <!-- Info Bab & Paket -->
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <button onclick="returnToMap()" class="btn-3d btn-3d-slate bg-slate-900/90 hover:bg-slate-800 text-slate-100 font-bold px-3 py-2 rounded-xl border-2 border-slate-700 text-xs sm:text-sm flex items-center gap-1.5 shadow-md">
+                <span>🗺️</span> <span class="hidden sm:inline">Peta Bab</span>
+            </button>
+            <div class="bg-slate-900/90 backdrop-blur border-2 border-slate-700 px-3 py-1.5 rounded-xl shadow-md">
+                <div class="flex items-center gap-1.5">
+                    <span id="hud-pkg-badge" class="text-[10px] sm:text-xs font-extrabold px-2 py-0.5 rounded-md bg-amber-500 text-slate-950">PAKET 1</span>
+                    <span id="hud-bab-title" class="font-game font-bold text-xs sm:text-sm text-slate-100">Bab 1: Indonesiaku Kaya Raya</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progres Soal & Skor -->
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <div class="bg-slate-900/90 backdrop-blur border-2 border-amber-500/50 px-3 py-1.5 rounded-xl shadow-md flex items-center gap-2">
+                <span class="text-base sm:text-lg">🔔</span>
+                <div>
+                    <div class="text-[10px] font-bold text-slate-400 leading-none">SOAL BAB INI</div>
+                    <div id="hud-q-progress" class="font-game font-bold text-xs sm:text-sm text-amber-400">0 / 10 Terjawab</div>
+                </div>
+            </div>
+
+            <div class="bg-slate-900/90 backdrop-blur border-2 border-emerald-500/50 px-3 py-1.5 rounded-xl shadow-md flex items-center gap-1.5">
+                <span class="text-base sm:text-lg">⭐</span>
+                <div>
+                    <div class="text-[10px] font-bold text-slate-400 leading-none">BENAR</div>
+                    <div id="hud-score" class="font-game font-bold text-xs sm:text-sm text-emerald-400">0</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Petunjuk Mekanik Paket di Pojok Kiri Bawah (Desktop) -->
+    <div id="hud-mechanic-hint" class="hidden md:flex absolute bottom-4 left-4 bg-slate-950/85 text-slate-200 backdrop-blur px-3.5 py-2 rounded-xl text-xs font-semibold items-center gap-2 pointer-events-none z-20 border border-slate-800">
+        <span id="hud-mechanic-icon">🐾</span>
+        <span id="hud-mechanic-text">Arah Kiri/Kanan untuk lari. Otomatis lompat di tepi jurang! Tekan [SPASI / DASH] untuk menerjang musuh.</span>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- KONTROL SENTUH (MOBILE & TABLET) -->
+    <!-- ========================================================= -->
+    <div id="touch-controls" class="hidden absolute bottom-3 left-3 right-3 flex justify-between items-end pointer-events-none z-20 md:hidden">
+        <div class="flex gap-3 pointer-events-auto">
+            <button id="btn-left" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-900/90 active:bg-amber-500/30 border-2 border-slate-700 shadow-lg flex items-center justify-center text-2xl font-black text-slate-100 select-none touch-none">
+                ◀
+            </button>
+            <button id="btn-right" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-900/90 active:bg-amber-500/30 border-2 border-slate-700 shadow-lg flex items-center justify-center text-2xl font-black text-slate-100 select-none touch-none">
+                ▶
+            </button>
+        </div>
+
+        <div class="pointer-events-auto">
+            <button id="btn-action" class="px-5 h-14 sm:h-16 rounded-2xl bg-amber-500 active:bg-amber-400 border-2 border-amber-300 shadow-lg flex flex-col items-center justify-center text-slate-950 font-game font-bold select-none touch-none">
+                <span id="btn-action-icon" class="text-lg leading-none">⚡</span>
+                <span id="btn-action-label" class="text-xs mt-0.5">DASH</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- LAYAR 1: MENU UTAMA (PILIH PAKET SOAL) -->
+    <!-- ========================================================= -->
+    <div id="screen-menu" class="absolute inset-0 bg-gradient-to-b from-slate-950 via-slate-900 to-indigo-950 flex flex-col items-center justify-center p-4 sm:p-6 z-30 overflow-y-auto">
+        <div class="animate-float mb-2 flex items-center gap-3 bg-slate-900/90 backdrop-blur px-4 py-1.5 rounded-full border border-slate-700 shadow-lg">
+            <span class="text-2xl">🐱</span>
+            <span class="font-game font-bold text-xs sm:text-sm text-amber-400 tracking-wide">ASAS IPAS KELAS V • SEMESTER 1</span>
+            <span class="text-2xl">🐾</span>
+        </div>
+
+        <h1 class="font-game text-3xl sm:text-5xl font-extrabold text-white text-center drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)] tracking-tight mb-2">
+            SUPER CAT <span class="text-amber-400">IPAS</span> TALES
+        </h1>
+        <p class="text-slate-300 text-xs sm:text-sm md:text-base text-center max-w-xl mb-6 font-medium">
+            Petualangan kucing menggemaskan untuk latihan soal ASAS IPAS Kelas V SD/MI (Edisi Revisi). Kumpulkan semua Lonceng Soal di setiap bab!
+        </p>
+
+        <!-- Pilihan 2 Paket -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 w-full max-w-4xl">
+            <!-- PAKET 1 -->
+            <div class="bg-slate-900/95 rounded-3xl p-5 sm:p-6 border-2 border-amber-500/40 shadow-2xl flex flex-col justify-between transition transform hover:-translate-y-1 hover:border-amber-400">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="bg-amber-500/20 text-amber-300 border border-amber-500/40 font-game font-bold text-xs px-3 py-1 rounded-full">PAKET 1 • 40 SOAL</span>
+                        <span class="text-3xl">🐈</span>
+                    </div>
+                    <h2 class="font-game text-xl sm:text-2xl font-bold text-white mb-1">Petualangan Kucing Oren</h2>
+                    <p class="text-xs sm:text-sm text-slate-400 mb-4">
+                        Tema <strong>Malam Tropis & Neon</strong> dengan gaya klasik <em>Super Cat Tales</em>: berlari & otomatis melompat di tepi jurang, serta jurus <strong>Cat Dash</strong>!
+                    </p>
+                    <ul class="text-xs text-slate-300 space-y-1.5 mb-5 bg-slate-950/70 p-3 rounded-2xl border border-slate-800">
+                        <li>✅ <strong>4 Bab Lengkap</strong> (10 soal per bab)</li>
+                        <li>✅ <strong>Mekanik:</strong> Auto-Lompat Tepi + Cat Dash (Spasi)</li>
+                        <li>✅ <strong>Progres:</strong> Bab 2-4 terbuka berurutan otomatis</li>
+                    </ul>
+                </div>
+                <button onclick="selectPackage(1)" class="w-full btn-3d btn-3d-amber bg-amber-500 hover:bg-amber-400 text-slate-950 font-game font-bold py-3.5 px-6 rounded-2xl text-base sm:text-lg transition flex items-center justify-center gap-2">
+                    <span>▶</span> MAIN PAKET 1
+                </button>
+            </div>
+
+            <!-- PAKET 2 -->
+            <div class="bg-slate-900/95 rounded-3xl p-5 sm:p-6 border-2 border-indigo-500/40 shadow-2xl flex flex-col justify-between transition transform hover:-translate-y-1 hover:border-indigo-400">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 font-game font-bold text-xs px-3 py-1 rounded-full">PAKET 2 • 40 SOAL</span>
+                        <span class="text-3xl">🐈‍⬛</span>
+                    </div>
+                    <h2 class="font-game text-xl sm:text-2xl font-bold text-white mb-1">Misi Kucing Ninja Malam</h2>
+                    <p class="text-xs sm:text-sm text-slate-400 mb-4">
+                        Tema <strong>Tengah Malam & Aurora</strong> dengan pijakan melayang tinggi & kemampuan <strong>Ninja Double-Jump</strong> (lompat 2x di udara)!
+                    </p>
+                    <ul class="text-xs text-slate-300 space-y-1.5 mb-5 bg-slate-950/70 p-3 rounded-2xl border border-slate-800">
+                        <li>✅ <strong>40 Soal Baru</strong> (Variasi HOTS & Pemahaman)</li>
+                        <li>✅ <strong>Mekanik:</strong> Lompat Manual & Double-Jump (Spasi/Atas)</li>
+                        <li>✅ <strong>Progres:</strong> Nilai akhir & pembahasan soal salah</li>
+                    </ul>
+                </div>
+                <button onclick="selectPackage(2)" class="w-full btn-3d btn-3d-indigo bg-indigo-600 hover:bg-indigo-500 text-white font-game font-bold py-3.5 px-6 rounded-2xl text-base sm:text-lg transition flex items-center justify-center gap-2">
+                    <span>▶</span> MAIN PAKET 2
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- LAYAR 2: PETA PILIHAN BAB (4 BAB PROGRESIF) -->
+    <!-- ========================================================= -->
+    <div id="screen-map" class="hidden absolute inset-0 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 flex flex-col p-4 sm:p-6 z-30 overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-3 max-w-5xl w-full mx-auto mb-4 sm:mb-6">
+            <button onclick="showMenu()" class="btn-3d btn-3d-slate bg-slate-900 hover:bg-slate-800 text-slate-100 font-bold px-4 py-2 rounded-xl border-2 border-slate-700 text-xs sm:text-sm flex items-center gap-1.5">
+                <span>⬅</span> Ganti Paket
+            </button>
+            <div class="text-center">
+                <span id="map-pkg-label" class="bg-amber-500 text-slate-950 font-game font-bold text-xs px-3 py-1 rounded-full">PAKET 1: PETUALANGAN KUCING OREN</span>
+                <h2 class="font-game text-xl sm:text-3xl font-extrabold text-white mt-1">Peta Dunia IPAS Kelas V</h2>
+            </div>
+            <button onclick="showFinalReport()" class="btn-3d btn-3d-emerald bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5">
+                <span>📊</span> Lihat Nilai
+            </button>
+        </div>
+
+        <div id="bab-cards-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-5xl w-full mx-auto my-auto"></div>
+
+        <p class="text-center text-xs sm:text-sm text-slate-400 font-semibold mt-4">
+            🔒 Selesaikan semua 10 soal di Bab sebelumnya untuk membuka Bab berikutnya secara otomatis!
+        </p>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL KUIS SOAL (MUNCUL SAAT MENYENTUH LONCENG SOAL) -->
+    <!-- ========================================================= -->
+    <div id="modal-quiz" class="hidden absolute inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 z-40">
+        <div class="bg-slate-900 border-2 border-slate-700 rounded-3xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto flex flex-col">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b-2 border-slate-800 mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">🔔</span>
+                    <div>
+                        <div id="quiz-bab-badge" class="text-[11px] font-extrabold text-amber-400 uppercase tracking-wider">BAB 1 • SOAL 1 DARI 10</div>
+                        <div id="quiz-subbab-badge" class="text-xs font-bold text-slate-400">Subbab: Kondisi Geografis</div>
+                    </div>
+                </div>
+                <span id="quiz-number-pill" class="bg-amber-500/20 text-amber-300 border border-amber-500/40 font-game font-bold px-3 py-1 rounded-xl text-xs sm:text-sm">#1</span>
+            </div>
+
+            <div id="quiz-question-text" class="text-slate-100 font-bold text-sm sm:text-lg leading-relaxed mb-4">
+                Pertanyaan akan tampil di sini...
+            </div>
+
+            <div id="quiz-options-container" class="space-y-2.5 mb-4"></div>
+
+            <div id="quiz-feedback-box" class="hidden rounded-2xl p-3.5 sm:p-4 mb-4 border-2 text-xs sm:text-sm">
+                <div id="quiz-feedback-title" class="font-game font-bold text-base mb-1"></div>
+                <p id="quiz-feedback-explanation" class="leading-relaxed"></p>
+            </div>
+
+            <button id="btn-quiz-continue" onclick="closeQuizModal()" class="hidden w-full btn-3d btn-3d-emerald bg-emerald-600 hover:bg-emerald-500 text-white font-game font-bold py-3 px-6 rounded-2xl text-sm sm:text-base">
+                LANJUT PETUALANGAN 🐾
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL TRANSISI ANTAR BAB (OTOMATIS MEMBUKA BAB BERIKUTNYA) -->
+    <!-- ========================================================= -->
+    <div id="modal-bab-complete" class="hidden absolute inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-40">
+        <div class="bg-slate-900 border-2 border-slate-700 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl">
+            <div class="text-5xl mb-2 animate-bounce">🎉🐱🎉</div>
+            <h3 id="bab-complete-title" class="font-game text-2xl font-extrabold text-white mb-1">Bab 1 Selesai!</h3>
+            <p id="bab-complete-desc" class="text-sm text-slate-300 mb-4">
+                Hebat! Kamu menjawab <strong class="text-emerald-400">8 dari 10</strong> soal dengan benar. Tema Bab 2 telah terbuka dan siap dimainkan!
+            </p>
+            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 mb-5 flex justify-around">
+                <div>
+                    <div class="text-xs font-bold text-slate-400">BENAR BAB INI</div>
+                    <div id="bab-complete-score" class="font-game text-xl font-bold text-emerald-400">8 / 10</div>
+                </div>
+                <div class="border-l border-slate-800"></div>
+                <div>
+                    <div class="text-xs font-bold text-slate-400">STATUS BERIKUTNYA</div>
+                    <div id="bab-complete-next-status" class="font-game text-sm font-bold text-amber-400 mt-1">Bab 2 Terbuka! 🔓</div>
+                </div>
+            </div>
+            <button id="btn-next-bab-auto" onclick="proceedNextBab()" class="w-full btn-3d btn-3d-amber bg-amber-500 hover:bg-amber-400 text-slate-950 font-game font-bold py-3.5 px-6 rounded-2xl text-base">
+                LANGSUNG KE BAB 2 ▶
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- LAYAR 3: RAPOR NILAI AKHIR & PEMBAHASAN RINGKAS -->
+    <!-- ========================================================= -->
+    <div id="screen-report" class="hidden absolute inset-0 bg-slate-950 flex flex-col p-4 sm:p-6 z-40 overflow-y-auto">
+        <div class="max-w-4xl w-full mx-auto bg-slate-900 rounded-3xl border-2 border-slate-800 shadow-2xl p-4 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-slate-800 pb-4 mb-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span id="report-pkg-badge" class="bg-amber-500 text-slate-950 font-game font-bold px-3 py-0.5 rounded-lg text-xs">PAKET 1</span>
+                        <span class="text-xs font-bold text-slate-400">HASIL LATIHAN ASAS IPAS KELAS V</span>
+                    </div>
+                    <h2 class="font-game text-2xl sm:text-3xl font-extrabold text-white mt-1">Rapor Petualangan Kucing</h2>
+                </div>
+                <div class="bg-amber-500/15 border-2 border-amber-500/40 rounded-2xl px-5 py-2.5 text-center">
+                    <div class="text-[11px] font-extrabold text-amber-400 uppercase">NILAI AKHIR</div>
+                    <div id="report-final-score" class="font-game text-3xl sm:text-4xl font-extrabold text-white">0</div>
+                </div>
+            </div>
+
+            <div id="report-bab-summary" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5"></div>
+
+            <div class="mb-5">
+                <h3 class="font-game text-base sm:text-lg font-bold text-slate-200 mb-2 flex items-center gap-2">
+                    <span>📝</span> Pembahasan Ringkas (Evaluasi Jawaban Salah / Belum Dijawab)
+                </h3>
+                <div id="report-review-list" class="space-y-3 max-h-[340px] overflow-y-auto pr-1"></div>
+            </div>
+
+            <div class="flex flex-wrap gap-3 justify-end pt-3 border-t-2 border-slate-800">
+                <button onclick="resetCurrentPackage()" class="btn-3d btn-3d-rose bg-rose-600 hover:bg-rose-500 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm">
+                    🔄 Ulangi Paket Ini
+                </button>
+                <button onclick="returnToMap()" class="btn-3d btn-3d-slate bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold px-4 py-2.5 rounded-xl border border-slate-700 text-xs sm:text-sm">
+                    🗺️ Kembali ke Peta Bab
+                </button>
+                <button onclick="showMenu()" class="btn-3d btn-3d-indigo bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-5 py-2.5 rounded-xl text-xs sm:text-sm">
+                    🏠 Menu Utama (Pilih Paket Lain)
+                </button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * EFEK SUARA SINTETIS (WEB AUDIO API - TANPA FILE EKSTERNAL)
+ * ============================================================================
+ */
+let audioCtx = null;
+function initAudio() {
+    if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) {
+            audioCtx = new AudioContext();
+        }
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+    }
+}
+
+function playTone(freq, type, duration, vol = 0.1) {
+    try {
+        initAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+    } catch (e) {
+        // Abaikan jika audio diblokir browser
+    }
+}
+
+/**
+ * ============================================================================
+ * BANK SOAL LENGKAP IPAS KELAS V SEMESTER 1 (EDISI REVISI)
+ * 2 PAKET x 4 BAB x 10 SOAL = 80 SOAL + PEMBAHASAN RINGKAS
+ * ============================================================================
+ */
+const QUESTION_BANK = {
+    // ========================================================================
+    // PAKET 1: PETUALANGAN KUCING OREN (40 SOAL)
+    // ========================================================================
+    1: {
+        // BAB 1: Indonesiaku Kaya Raya (Kondisi Geografis)
+        1: [
+            {
+                sub: "Peta dan Komponennya",
+                q: "Komponen peta yang berfungsi menjelaskan arti simbol-simbol yang terdapat pada peta disebut...",
+                opts: ["Skala peta", "Legenda", "Inset", "Garis astronomis"],
+                ans: 1,
+                exp: "Legenda adalah kotak keterangan yang menjelaskan arti simbol warna, garis, maupun ikon pada peta."
+            },
+            {
+                sub: "Peta dan Komponennya",
+                q: "Jika pada peta tertulis skala 1 : 500.000, artinya setiap 1 cm jarak pada peta mewakili jarak sebenarnya sejauh...",
+                opts: ["500 meter", "5 km", "50 km", "500 km"],
+                ans: 1,
+                exp: "500.000 cm dibagi 100.000 (konversi cm ke km) sama dengan 5 km."
+            },
+            {
+                sub: "Letak Geografis & Astronomis",
+                q: "Secara geografis, wilayah Indonesia terletak di posisi silang dunia karena diapit oleh dua benua, yaitu...",
+                opts: ["Benua Asia dan Benua Afrika", "Benua Asia dan Benua Australia", "Benua Amerika dan Benua Eropa", "Benua Australia dan Benua Antartika"],
+                ans: 1,
+                exp: "Indonesia terletak di antara Benua Asia (barat laut) dan Benua Australia (tenggara), serta Samudra Hindia dan Samudra Pasifik."
+            },
+            {
+                sub: "Letak Geografis & Astronomis",
+                q: "Letak astronomis Indonesia berada pada 6° LU – 11° LS dan 95° BT – 141° BT. Dampak utama dari letak lintang tersebut adalah...",
+                opts: ["Indonesia memiliki 4 musim", "Indonesia beriklim tropis dengan penyinaran matahari sepanjang tahun", "Indonesia sering mengalami badai salju", "Indonesia hanya memiliki 1 zona waktu"],
+                ans: 1,
+                exp: "Wilayah antara 23,5° LU dan 23,5° LS beriklim tropis yang hangat dan mendapat sinar matahari sepanjang tahun."
+            },
+            {
+                sub: "Negara Maritim dan Agraris",
+                q: "Indonesia dijuluki sebagai negara maritim karena...",
+                opts: ["Sebagian besar penduduknya bekerja di pabrik", "Luas wilayah perairan lautnya lebih luas daripada daratannya", "Memiliki banyak pegunungan salju", "Tidak memiliki pulau-pulau kecil"],
+                ans: 1,
+                exp: "Dua pertiga wilayah Indonesia berupa lautan yang menghubungkan ribuan pulau sehingga disebut negara maritim."
+            },
+            {
+                sub: "Negara Maritim dan Agraris",
+                q: "Tanah di Indonesia sangat subur untuk pertanian dan perkebunan (negara agraris) terutama karena...",
+                opts: ["Banyaknya abu vulkanik dari gunung berapi aktif", "Wilayahnya tertutup gurun pasir", "Curah hujan sangat rendah sepanjang tahun", "Tidak memiliki sungai besar"],
+                ans: 0,
+                exp: "Indonesia dilalui jalur gunung api (Ring of Fire) yang menghasilkan tanah vulkanik subur."
+            },
+            {
+                sub: "Keanekaragaman Hayati",
+                q: "Garis khayal yang memisahkan persebaran fauna Indonesia bagian barat (Asiatis) dengan bagian tengah (Peralihan) adalah...",
+                opts: ["Garis Khatulistiwa", "Garis Wallace", "Garis Weber", "Garis Bujur"],
+                ans: 1,
+                exp: "Garis Wallace memisahkan fauna Asiatis (Sumatra, Jawa, Kalimantan) dengan fauna Peralihan (Sulawesi, Nusa Tenggara)."
+            },
+            {
+                sub: "Keanekaragaman Hayati",
+                q: "Contoh fauna endemik khas wilayah Indonesia bagian tengah (Peralihan) adalah...",
+                opts: ["Harimau Sumatra dan Badak Bercula Satu", "Komodo, Anoa, dan Babirusa", "Cenderawasih dan Kasuari", "Orangutan dan Gajah"],
+                ans: 1,
+                exp: "Komodo (NTT), Anoa, dan Babirusa (Sulawesi) merupakan hewan endemik zona Peralihan."
+            },
+            {
+                sub: "Potensi Kekayaan Alam",
+                q: "Sumber daya alam berikut yang termasuk kekayaan alam nonhayati (abiotik) adalah...",
+                opts: ["Hutan bakau dan terumbu karang", "Ikan tuna dan rumput laut", "Minyak bumi, batu bara, dan emas", "Kopi, kelapa sawit, dan cengkih"],
+                ans: 2,
+                exp: "Minyak bumi, batu bara, dan emas berasal dari benda tak hidup (barang tambang/nonhayati)."
+            },
+            {
+                sub: "Peta dan Komponennya",
+                q: "Pada peta umum, kenampakan alam berupa dataran tinggi atau pegunungan biasanya disimbolkan dengan warna...",
+                opts: ["Biru tua", "Hijau muda", "Cokelat", "Putih"],
+                ans: 2,
+                exp: "Warna cokelat menunjukkan dataran tinggi/pegunungan, hijau untuk dataran rendah, dan biru untuk perairan."
+            }
+        ],
+        // BAB 2: Daerahku Kebanggaanku (Aktivitas Ekonomi & Warisan Budaya)
+        2: [
+            {
+                sub: "Kegiatan Ekonomi",
+                q: "Kegiatan menghasilkan atau menambah nilai guna suatu barang dan jasa disebut...",
+                opts: ["Konsumsi", "Distribusi", "Produksi", "Investasi"],
+                ans: 2,
+                exp: "Produksi adalah kegiatan mengolah bahan mentah menjadi barang jadi/setengah jadi yang bernilai guna."
+            },
+            {
+                sub: "Pelaku Ekonomi",
+                q: "Seorang sopir truk ekspedisi yang mengantarkan hasil panen sayur dari desa ke pasar kota berperan sebagai...",
+                opts: ["Produsen", "Distributor", "Konsumen", "Kolektor"],
+                ans: 1,
+                exp: "Distributor bertugas menyalurkan barang dari produsen hingga sampai ke tangan konsumen."
+            },
+            {
+                sub: "Kegiatan Ekonomi",
+                q: "Contoh kegiatan konsumsi yang dilakukan siswa di lingkungan sekolah adalah...",
+                opts: ["Menanam bibit cabai di kebun sekolah", "Membeli dan memakan roti di kantin sekolah", "Membuat kerajinan tempat pensil untuk dijual", "Mengantarkan buku paket ke perpustakaan"],
+                ans: 1,
+                exp: "Konsumsi adalah kegiatan menggunakan atau menghabiskan nilai guna barang/jasa untuk memenuhi kebutuhan."
+            },
+            {
+                sub: "Faktor Pendukung Perekonomian",
+                q: "Masyarakat yang tinggal di daerah pesisir pantai umumnya mengembangkan aktivitas ekonomi di bidang...",
+                opts: ["Perkebunan teh dan stroberi", "Perikanan tangkap, tambak garam, dan wisata bahari", "Pertambangan batu bara", "Peternakan sapi perah"],
+                ans: 1,
+                exp: "Kondisi geografis pesisir sangat mendukung usaha perikanan laut, tambak, dan wisata pantai."
+            },
+            {
+                sub: "Faktor Pendukung Perekonomian",
+                q: "Selain kondisi alam, faktor penting yang mempercepat kegiatan distribusi ekonomi antardaerah adalah...",
+                opts: ["Ketersediaan infrastruktur jalan, jembatan, dan pelabuhan", "Banyaknya hari libur nasional", "Berkurangnya jumlah penduduk", "Larangan penggunaan teknologi"],
+                ans: 0,
+                exp: "Infrastruktur transportasi yang baik membuat pengiriman barang menjadi cepat dan murah."
+            },
+            {
+                sub: "Warisan Budaya Benda",
+                q: "Warisan budaya daerah yang dapat dilihat dan disentuh secara fisik (warisan budaya benda) adalah...",
+                opts: ["Tari Saman dan Lagu Rasa Sayange", "Candi Borobudur, Keris, dan Rumah Gadang", "Tradisi lisan pantun dan dongeng", "Upacara adat Sekaten"],
+                ans: 1,
+                exp: "Candi, keris, dan rumah adat memiliki wujud fisik nyata sehingga termasuk warisan budaya benda (tangible)."
+            },
+            {
+                sub: "Warisan Budaya Tak Benda",
+                q: "Berikut ini yang merupakan contoh warisan budaya tak benda (intangible) dari Indonesia yang diakui UNESCO adalah...",
+                opts: ["Candi Prambanan", "Angklung, Wayang Kulit, dan Pencak Silat", "Benteng Rotterdam", "Gedung Sate"],
+                ans: 1,
+                exp: "Seni pertunjukan, musik, kerajinan tradisional, dan tradisi lisan termasuk warisan budaya tak benda."
+            },
+            {
+                sub: "Pelaku Ekonomi",
+                q: "Pengrajin batik di Pekalongan dan Yogyakarta yang mengolah kain putih menjadi kain batik tulis disebut...",
+                opts: ["Konsumen", "Distributor", "Produsen", "Importir"],
+                ans: 2,
+                exp: "Pengrajin menciptakan produk baru bernilai jual tinggi sehingga berperan sebagai produsen."
+            },
+            {
+                sub: "Pelestarian Budaya & Ekonomi",
+                q: "Cara terbaik bagi generasi muda untuk melestarikan warisan budaya sekaligus mendukung ekonomi daerah adalah...",
+                opts: ["Hanya membeli produk luar negeri", "Bangga memakai produk lokal seperti batik dan tenun daerah", "Menyimpan alat musik tradisional di gudang", "Melupakan bahasa daerah sendiri"],
+                ans: 1,
+                exp: "Menggunakan produk lokal melestarikan budaya sekaligus meningkatkan pendapatan pengrajin daerah."
+            },
+            {
+                sub: "Aktivitas Ekonomi",
+                q: "Urutan alur kegiatan ekonomi yang tepat dari awal hingga akhir adalah...",
+                opts: ["Konsumsi → Distribusi → Produksi", "Produksi → Distribusi → Konsumsi", "Distribusi → Produksi → Konsumsi", "Produksi → Konsumsi → Distribusi"],
+                ans: 1,
+                exp: "Barang dibuat dulu (produksi), lalu disalurkan (distribusi), kemudian dipakai masyarakat (konsumsi)."
+            }
+        ],
+        // BAB 3: Harmoni dalam Ekosistem
+        3: [
+            {
+                sub: "Komponen Biotik dan Abiotik",
+                q: "Dalam ekosistem sawah, yang termasuk komponen abiotik (benda tak hidup) adalah...",
+                opts: ["Tanaman padi, katak, dan ular", "Air, tanah, cahaya matahari, dan udara", "Belalang, tikus, dan burung elang", "Cacing tanah dan bakteri pengurai"],
+                ans: 1,
+                exp: "Komponen abiotik adalah unsur fisik dan kimia tak hidup yang memengaruhi makhluk hidup."
+            },
+            {
+                sub: "Rantai Makanan",
+                q: "Pada rantai makanan: Rumput → Belalang → Katak → Ular → Elang. Organisme yang berperan sebagai konsumen tingkat II adalah...",
+                opts: ["Rumput", "Belalang", "Katak", "Ular"],
+                ans: 2,
+                exp: "Rumput (produsen), Belalang (konsumen I), Katak (konsumen II), Ular (konsumen III), Elang (konsumen puncak)."
+            },
+            {
+                sub: "Peran Makhluk Hidup",
+                q: "Tumbuhan hijau disebut sebagai produsen dalam ekosistem karena mampu...",
+                opts: ["Memakan hewan-hewan kecil", "Membuat makanannya sendiri melalui fotosintesis", "Menguraikan bangkai makhluk hidup", "Hidup tanpa memerlukan air"],
+                ans: 1,
+                exp: "Tumbuhan berklorofil mengubah air dan karbon dioksida menjadi glukosa dengan bantuan cahaya matahari."
+            },
+            {
+                sub: "Pengurai (Dekomposer)",
+                q: "Jamur dan bakteri pembusuk sangat penting dalam ekosistem karena berperan sebagai...",
+                opts: ["Produsen utama", "Konsumen puncak", "Pengurai sisa makhluk hidup menjadi zat hara", "Pemangsa herbivora"],
+                ans: 2,
+                exp: "Dekomposer menguraikan sisa organisme mati menjadi nutrisi mineral yang menyuburkan tanah."
+            },
+            {
+                sub: "Jaring-jaring Makanan",
+                q: "Kumpulan dari beberapa rantai makanan yang saling berhubungan dan tumpang tindih dalam suatu ekosistem disebut...",
+                opts: ["Piramida makanan", "Jaring-jaring makanan", "Simbiosis mutualisme", "Populasi"],
+                ans: 1,
+                exp: "Di alam nyata, satu makhluk hidup dapat memakan atau dimakan lebih dari satu jenis organisme, membentuk jaring-jaring makanan."
+            },
+            {
+                sub: "Transfer Energi",
+                q: "Sumber energi utama bagi seluruh kehidupan di dalam ekosistem bumi berasal dari...",
+                opts: ["Angin", "Cahaya matahari", "Air sungai", "Batu bara"],
+                ans: 1,
+                exp: "Energi cahaya matahari ditangkap produsen lalu mengalir ke konsumen tingkat I, II, dan seterusnya."
+            },
+            {
+                sub: "Transfer Energi",
+                q: "Dalam piramida makanan, semakin ke atas tingkat trofiknya (dari produsen ke konsumen puncak), maka jumlah energi yang ditransfer akan...",
+                opts: ["Semakin bertambah besar", "Semakin berkurang", "Selalu tetap sama", "Berubah menjadi batu"],
+                ans: 1,
+                exp: "Sebagian besar energi digunakan makhluk hidup untuk bergerak, tumbuh, dan panas tubuh, sehingga energi yang berpindah makin sedikit."
+            },
+            {
+                sub: "Keseimbangan Ekosistem",
+                q: "Jika populasi ular di sawah diburu secara liar hingga habis, dampak langsung yang akan terjadi adalah...",
+                opts: ["Populasi tikus meningkat pesat dan merusak panen padi", "Tanaman padi tumbuh semakin subur", "Populasi elang bertambah banyak", "Populasi belalang langsung punah"],
+                ans: 0,
+                exp: "Ular adalah predator alami tikus. Jika ular berkurang, tikus berkembang biak tak terkendali."
+            },
+            {
+                sub: "Peran Manusia dalam Ekosistem",
+                q: "Kegiatan manusia berikut yang dapat merusak keseimbangan ekosistem sungai adalah...",
+                opts: ["Melakukan tebang pilih pohon", "Menangkap ikan menggunakan racun atau setrum listrik", "Membuat terasering di lahan miring", "Menanam pohon bakau di pesisir"],
+                ans: 1,
+                exp: "Racun dan setrum membunuh seluruh biota sungai termasuk benih ikan kecil sehingga merusak ekosistem."
+            },
+            {
+                sub: "Keseimbangan Ekosistem",
+                q: "Hewan pemakan tumbuhan seperti kelinci, sapi, dan kambing dalam rantai makanan selalu menempati posisi sebagai...",
+                opts: ["Produsen", "Konsumen tingkat I (herbivora)", "Konsumen tingkat III", "Pengurai"],
+                ans: 1,
+                exp: "Herbivora memakan tumbuhan secara langsung sehingga menjadi konsumen tingkat pertama."
+            }
+        ],
+        // BAB 4: Melihat karena Cahaya, Mendengar karena Bunyi
+        4: [
+            {
+                sub: "Sifat-sifat Cahaya",
+                q: "Pensil yang dimasukkan ke dalam gelas bening berisi air akan terlihat seolah-olah patah. Peristiwa ini membuktikan sifat cahaya yaitu...",
+                opts: ["Cahaya merambat lurus", "Cahaya dapat dibiaskan", "Cahaya dapat diuraikan", "Cahaya menembus benda bening"],
+                ans: 1,
+                exp: "Pembiasan (refraksi) terjadi karena cahaya merambat melalui dua medium berbeda kerapatan (udara dan air)."
+            },
+            {
+                sub: "Sifat-sifat Cahaya",
+                q: "Terjadinya pelangi setelah hujan turun merupakan bukti bahwa cahaya putih matahari dapat...",
+                opts: ["Dipantulkan cermin datar", "Diuraikan menjadi berbagai warna spektrum", "Diserap oleh benda hitam", "Dibelokkan oleh magnet"],
+                ans: 1,
+                exp: "Dispersi cahaya menguraikan cahaya putih menjadi warna mejikuhibiniu melalui titik-titik air hujan."
+            },
+            {
+                sub: "Bagian dan Fungsi Mata",
+                q: "Bagian mata yang berfungsi mengatur banyak sedikitnya cahaya yang masuk ke dalam mata dengan cara membesar dan mengecil adalah...",
+                opts: ["Kornea", "Pupil (dan Iris)", "Retina", "Saraf optik"],
+                ans: 1,
+                exp: "Pupil adalah celah lubang tempat masuknya cahaya yang ukurannya diatur oleh otot iris."
+            },
+            {
+                sub: "Bagian dan Fungsi Mata",
+                q: "Layar di bagian belakang bola mata tempat terbentuknya bayangan benda yang kemudian diteruskan ke otak adalah...",
+                opts: ["Lensa mata", "Sklera", "Retina (selaput jala)", "Alis mata"],
+                ans: 2,
+                exp: "Retina menangkap bayangan nyata, terbalik, dan diperkecil, lalu mengirim sinyal lewat saraf mata ke otak."
+            },
+            {
+                sub: "Sifat-sifat Bunyi",
+                q: "Bunyi dihasilkan oleh benda yang bergetar. Bunyi TIDAK dapat merambat melalui...",
+                opts: ["Benda padat (besi/kayu)", "Benda cair (air)", "Gas (udara)", "Ruang hampa udara (vakum)"],
+                ans: 3,
+                exp: "Bunyi merupakan gelombang mekanik yang membutuhkan medium perantara; di luar angkasa yang hampa bunyi tidak terdengar."
+            },
+            {
+                sub: "Sifat-sifat Bunyi",
+                q: "Dinding studio musik atau gedung bioskop sering dilapisi busa atau karpet tebal dengan tujuan untuk...",
+                opts: ["Memperkeras suara ke luar ruangan", "Menyerap bunyi agar tidak terjadi gaung (kerdam)", "Memantulkan cahaya lampu", "Mendinginkan suhu ruangan"],
+                ans: 1,
+                exp: "Bahan berpori lunak seperti busa dan karpet menyerap gelombang bunyi sehingga mencegah pantulan gaung yang mengganggu."
+            },
+            {
+                sub: "Bagian dan Fungsi Telinga",
+                q: "Bagian telinga yang berfungsi menangkap gelombang bunyi dari luar dan menyalurkannya ke saluran telinga adalah...",
+                opts: ["Daun telinga", "Gendang telinga", "Rumah siput (koklea)", "Saluran Eustachius"],
+                ans: 0,
+                exp: "Daun telinga berbentuk corong untuk mengumpulkan gelombang suara dari lingkungan sekitar."
+            },
+            {
+                sub: "Bagian dan Fungsi Telinga",
+                q: "Di dalam telinga bagian dalam terdapat rumah siput (koklea) yang berisi cairan dan ujung saraf pendengaran untuk...",
+                opts: ["Menyeimbangkan tekanan udara", "Mengubah getaran bunyi menjadi impuls listrik ke otak", "Menghasilkan kotoran telinga", "Menjaga suhu tubuh"],
+                ans: 1,
+                exp: "Koklea menerjemahkan getaran mekanis menjadi sinyal saraf yang dikirim ke otak untuk dikenali sebagai suara."
+            },
+            {
+                sub: "Bagian dan Fungsi Telinga",
+                q: "Tiga tulang pendengaran kecil (martil, landasan, sanggurdi) terletak di bagian telinga...",
+                opts: ["Telinga luar", "Telinga tengah", "Telinga dalam", "Daun telinga"],
+                ans: 1,
+                exp: "Tulang martil, landasan, dan sanggurdi berada di telinga tengah untuk meneruskan getaran dari gendang telinga ke koklea."
+            },
+            {
+                sub: "Kesehatan Indra",
+                q: "Kebiasaan baik untuk menjaga kesehatan indra penglihatan dan pendengaran adalah...",
+                opts: ["Membaca buku di tempat yang redup sambil tiduran", "Mendengarkan musik dengan earphone bervolume maksimal", "Mengatur jarak baca minimal 30 cm dan membersihkan telinga luar dengan lembut", "Mengorek telinga terlalu dalam dengan benda tajam"],
+                ans: 2,
+                exp: "Jarak baca ideal 30 cm mencegah mata lelah/rabun jauh, dan telinga tidak boleh dikorek terlalu dalam agar gendang telinga aman."
+            }
+        ]
+    },
+
+    // ========================================================================
+    // PAKET 2: MISI KUCING NINJA MALAM (40 SOAL BARU & VARIATIF)
+    // ========================================================================
+    2: {
+        // BAB 1: Indonesiaku Kaya Raya
+        1: [
+            {
+                sub: "Peta dan Komponennya",
+                q: "Peta kecil yang disisipkan di dalam peta utama untuk menunjukkan lokasi daerah yang dipetakan terhadap wilayah yang lebih luas disebut...",
+                opts: ["Judul peta", "Inset", "Skala batang", "Garis tepi"],
+                ans: 1,
+                exp: "Inset berfungsi memperjelas posisi wilayah utama dalam lingkup geografis yang lebih luas."
+            },
+            {
+                sub: "Peta dan Komponennya",
+                q: "Tanda panah dengan huruf 'U' pada peta menunjukkan arah mata angin...",
+                opts: ["Utara", "Umum", "Utama", "Ujung"],
+                ans: 0,
+                exp: "Orientasi arah mata angin biasanya menunjuk ke arah Utara (U) di bagian atas peta."
+            },
+            {
+                sub: "Letak Geografis & Astronomis",
+                q: "Karena terletak di antara Samudra Hindia dan Samudra Pasifik, Indonesia memiliki keuntungan strategis yaitu...",
+                opts: ["Menjadi jalur lalu lintas perdagangan pelayaran internasional", "Terhindar dari segala jenis angin musim", "Memiliki daratan yang menyatu dengan Eropa", "Tidak pernah mengalami hujan"],
+                ans: 0,
+                exp: "Posisi silang membuat pelabuhan Indonesia ramai disinggahi kapal dagang internasional."
+            },
+            {
+                sub: "Letak Geografis & Astronomis",
+                q: "Rentang garis bujur Indonesia (95° BT – 141° BT) menyebabkan wilayah Indonesia terbagi menjadi...",
+                opts: ["2 musim utama", "3 daerah waktu (WIB, WITA, WIT)", "4 zona iklim", "5 lempeng benua"],
+                ans: 1,
+                exp: "Selisih 46° bujur (46 / 15° ≈ 3 jam) membagi Indonesia menjadi WIB, WITA, dan WIT."
+            },
+            {
+                sub: "Negara Maritim dan Agraris",
+                q: "Salah satu potensi besar yang dimiliki Indonesia sebagai negara maritim adalah...",
+                opts: ["Tambang pasir gurun", "Perikanan laut, terumbu karang, dan energi gelombang laut", "Perkebunan gandum skala besar", "Peternakan rusa kutub"],
+                ans: 1,
+                exp: "Laut Indonesia kaya akan biota laut, wisata bahari, serta energi terbarukan kelautan."
+            },
+            {
+                sub: "Negara Maritim dan Agraris",
+                q: "Upaya yang tepat untuk memajukan sektor agraris di Indonesia adalah...",
+                opts: ["Mengubah semua sawah menjadi pusat perbelanjaan", "Membangun sistem irigasi yang baik dan menggunakan pupuk organik", "Mengimpor semua bahan pangan dari luar negeri", "Menebang hutan lindung secara liar"],
+                ans: 1,
+                exp: "Irigasi yang lancar dan pemupukan ramah lingkungan menjaga produktivitas lahan pertanian."
+            },
+            {
+                sub: "Keanekaragaman Hayati",
+                q: "Fauna Indonesia bagian timur (Australis) seperti burung Cenderawasih dan Kanguru pohon banyak ditemukan di pulau...",
+                opts: ["Sumatra dan Jawa", "Kalimantan dan Bali", "Papua dan Kepulauan Maluku", "Sulawesi dan Lombok"],
+                ans: 2,
+                exp: "Wilayah Papua dan Maluku berada di sebelah timur Garis Weber dengan corak fauna Australis."
+            },
+            {
+                sub: "Keanekaragaman Hayati",
+                q: "Tumbuhan langka raksasa yang menjadi ikon flora endemik dari Bengkulu, Sumatra adalah...",
+                opts: ["Pohon Jati", "Bunga Rafflesia arnoldii", "Pohon Kurma", "Bunga Tulip"],
+                ans: 1,
+                exp: "Rafflesia arnoldii adalah bunga terbesar di dunia yang tumbuh endemik di hutan hujan Sumatra."
+            },
+            {
+                sub: "Potensi Kekayaan Alam",
+                q: "Sumber daya alam hayati yang dapat diperbarui melalui budi daya adalah...",
+                opts: ["Batu bara dan gas alam", "Nikel dan bauksit", "Tanaman pangan, hutan kayu, dan hewan ternak", "Minyak bumi dan timah"],
+                ans: 2,
+                exp: "Sumber daya hayati berasal dari makhluk hidup yang dapat berkembang biak dan dibudidayakan kembali."
+            },
+            {
+                sub: "Letak Geografis",
+                q: "Pergantian musim hujan dan musim kemarau di Indonesia dipengaruhi oleh hembusan...",
+                opts: ["Angin topan", "Angin muson barat dan angin muson timur", "Angin puting beliung", "Angin darat saja"],
+                ans: 1,
+                exp: "Angin muson barat membawa banyak uap air (musim hujan), sedangkan muson timur bersifat kering (musim kemarau)."
+            }
+        ],
+        // BAB 2: Daerahku Kebanggaanku
+        2: [
+            {
+                sub: "Kegiatan Ekonomi",
+                q: "Ibu Rina membeli tepung terigu, telur, dan gula untuk dibuat kue bolu yang kemudian dijual ke warung-warung. Kegiatan Ibu Rina mengolah bahan menjadi kue disebut...",
+                opts: ["Konsumsi", "Produksi", "Distribusi", "Retribusi"],
+                ans: 1,
+                exp: "Mengolah bahan baku menjadi produk kue siap jual adalah aktivitas produksi."
+            },
+            {
+                sub: "Pelaku Ekonomi",
+                q: "Platform toko daring (e-commerce) dan jasa kurir paket modern saat ini sangat membantu proses kegiatan...",
+                opts: ["Distribusi barang dari penjual ke pembeli", "Penambangan batu bara", "Penanaman padi di sawah", "Pembuatan pupuk kompos"],
+                ans: 0,
+                exp: "Kurir dan layanan logistik mempercepat penyaluran barang (distribusi) antarwilayah."
+            },
+            {
+                sub: "Faktor Pendukung Perekonomian",
+                q: "Daerah pegunungan yang berhawa sejuk seperti Lembang, Dieng, dan Batu sangat cocok untuk kegiatan ekonomi berupa...",
+                opts: ["Budi daya rumput laut", "Agrowisata dan perkebunan sayuran/buah", "Pelabuhan peti kemas internasional", "Tambak udang air payau"],
+                ans: 1,
+                exp: "Suhu sejuk dan tanah subur di dataran tinggi ideal untuk sayuran, buah, dan agrowisata."
+            },
+            {
+                sub: "Faktor Pendukung Perekonomian",
+                q: "Kualitas sumber daya manusia (SDM) dapat meningkatkan perekonomian daerah melalui...",
+                opts: ["Kreativitas berinovasi menciptakan produk unggulan daerah", "Menunggu bantuan tanpa berusaha", "Merusak fasilitas umum", "Menutup akses wisata"],
+                ans: 0,
+                exp: "SDM yang terampil dan kreatif mampu mengolah potensi lokal menjadi produk bernilai tinggi."
+            },
+            {
+                sub: "Warisan Budaya Benda",
+                q: "Rumah adat Tongkonan dengan atap melengkung menyerupai perahu merupakan warisan budaya benda dari daerah...",
+                opts: ["Sumatra Barat", "Tana Toraja, Sulawesi Selatan", "Kalimantan Timur", "Papua Pegunungan"],
+                ans: 1,
+                exp: "Tongkonan adalah rumah adat masyarakat Toraja di Sulawesi Selatan."
+            },
+            {
+                sub: "Warisan Budaya Tak Benda",
+                q: "Tradisi gotong royong masyarakat Bali dalam mengatur sistem pengairan sawah secara adil dan harmonis yang diakui UNESCO adalah...",
+                opts: ["Subak", "Ngaben", "Karapan Sapi", "Lompat Batu"],
+                ans: 0,
+                exp: "Subak adalah organisasi pengairan tradisional di Bali yang mencerminkan harmoni manusia, alam, dan budaya."
+            },
+            {
+                sub: "Warisan Budaya Tak Benda",
+                q: "Tari Kecak dari Bali dan Tari Saman dari Aceh termasuk ke dalam jenis warisan budaya...",
+                opts: ["Benda bersejarah", "Tak benda (seni pertunjukan)", "Cagar alam", "Bangunan kolonial"],
+                ans: 1,
+                exp: "Tarian daerah merupakan ekspresi seni gerak yang termasuk warisan budaya tak benda."
+            },
+            {
+                sub: "Pelaku Ekonomi",
+                q: "Keluarga Pak Budi membeli beras, minyak goreng, dan sayuran di pasar untuk dimasak dan dimakan bersama. Dalam hal ini keluarga Pak Budi bertindak sebagai...",
+                opts: ["Produsen", "Distributor", "Konsumen", "Grosir"],
+                ans: 2,
+                exp: "Memakai atau menghabiskan barang untuk memenuhi kebutuhan rumah tangga adalah peran konsumen."
+            },
+            {
+                sub: "Ekonomi Kreatif Daerah",
+                q: "Mengolah limbah batok kelapa menjadi cangkir, sendok, dan hiasan unik bernilai jual tinggi merupakan contoh pengembangan...",
+                opts: ["Ekonomi kreatif ramah lingkungan", "Pertambangan berat", "Perikanan laut dalam", "Industri kimia berbahaya"],
+                ans: 0,
+                exp: "Ekonomi kreatif mengandalkan ide dan keterampilan untuk menciptakan nilai tambah."
+            },
+            {
+                sub: "Pelestarian Budaya",
+                q: "Mengapa kita perlu mempelajari sejarah dan warisan budaya daerah kita sendiri?",
+                opts: ["Agar tidak mengenal budaya lain", "Untuk menumbuhkan rasa bangga, jati diri bangsa, dan menjaga kelestariannya", "Supaya bisa dijual ke negara lain", "Karena tidak ada manfaatnya"],
+                ans: 1,
+                exp: "Mengenal warisan budaya menumbuhkan rasa cinta tanah air dan tanggung jawab melestarikannya."
+            }
+        ],
+        // BAB 3: Harmoni dalam Ekosistem
+        3: [
+            {
+                sub: "Komponen Biotik dan Abiotik",
+                q: "Interaksi antara komponen biotik dan abiotik terlihat pada peristiwa...",
+                opts: ["Burung jalak memakan kutu di punggung kerbau", "Akar tumbuhan menyerap air dan mineral dari dalam tanah", "Singa memburu rusa di padang rumput", "Lebah mengisap nektar bunga"],
+                ans: 1,
+                exp: "Tumbuhan (biotik) membutuhkan air dan mineral tanah (abiotik) untuk hidup."
+            },
+            {
+                sub: "Rantai Makanan",
+                q: "Di ekosistem laut, urutan rantai makanan yang benar adalah...",
+                opts: ["Ikan besar → Ikan kecil → Zooplankton → Fitoplankton", "Fitoplankton → Zooplankton → Ikan kecil → Ikan hiu", "Terumbu karang → Paus → Fitoplankton", "Udang → Fitoplankton → Ikan tuna"],
+                ans: 1,
+                exp: "Fitoplankton (produsen laut) dimakan zooplankton (konsumen I), lalu ikan kecil, dan ikan besar."
+            },
+            {
+                sub: "Jaring-jaring Makanan",
+                q: "Perhatikan jaring makanan kebun: Sawi dimakan ulat dan belalang; ulat dan belalang dimakan ayam; ayam dimakan musang. Jika ulat dibasmi habis dengan pestisida, ayam masih dapat bertahan hidup karena...",
+                opts: ["Ayam dapat memakan musang", "Ayam masih bisa memakan belalang sebagai sumber makanan alternatif", "Ayam berubah menjadi produsen", "Ayam memakan tanah"],
+                ans: 1,
+                exp: "Dalam jaring-jaring makanan, konsumen memiliki lebih dari satu pilihan mangsa sehingga ekosistem lebih stabil."
+            },
+            {
+                sub: "Transfer Energi",
+                q: "Bentuk energi yang tersimpan di dalam tubuh tumbuhan hasil proses fotosintesis adalah...",
+                opts: ["Energi listrik", "Energi kimia (dalam bentuk karbohidrat/glukosa)", "Energi bunyi", "Energi nuklir"],
+                ans: 1,
+                exp: "Fotosintesis mengubah energi cahaya matahari menjadi energi kimia dalam zat makanan."
+            },
+            {
+                sub: "Peran Makhluk Hidup",
+                q: "Makhluk hidup yang mendapatkan energi dengan cara memakan hewan lain (karnivora) menempati tingkat trofik...",
+                opts: ["Produsen", "Konsumen tingkat I", "Konsumen tingkat II atau puncak", "Tumbuhan perintis"],
+                ans: 2,
+                exp: "Pemakan herbivora adalah konsumen tingkat II, dan pemangsanya lagi menjadi konsumen tingkat III/puncak."
+            },
+            {
+                sub: "Keseimbangan Ekosistem",
+                q: "Penebangan hutan secara liar (deforestasi) di daerah hulu sungai dapat menyebabkan bencana di hilir berupa...",
+                opts: ["Banjir bandang dan tanah longsor saat musim hujan", "Air sungai menjadi semakin jernih", "Populasi orangutan meningkat drastis", "Suhu bumi menjadi membeku"],
+                ans: 0,
+                exp: "Hilangnya akar pohon mengurangi daya serap tanah terhadap air hujan sehingga memicu banjir dan longsor."
+            },
+            {
+                sub: "Peran Manusia dalam Ekosistem",
+                q: "Pembuatan taman nasional dan suaka margasatwa bertujuan untuk...",
+                opts: ["Menjadikan hewan liar sebagai hewan sirkus", "Melindungi habitat alami serta melestarikan flora dan fauna langka", "Membuka lahan pertambangan baru", "Mempermudah perburuan hewan"],
+                ans: 1,
+                exp: "Kawasan konservasi menjaga keutuhan rantai makanan dan melindungi spesies terancam punah."
+            },
+            {
+                sub: "Keseimbangan Ekosistem",
+                q: "Ledakan populasi eceng gondok yang menutupi seluruh permukaan danau dapat merugikan ekosistem air karena...",
+                opts: ["Menghalangi cahaya matahari masuk ke air sehingga fitoplankton mati dan oksigen berkurang", "Membuat air danau menjadi manis", "Menambah jumlah ikan hias secara alami", "Memperdalam dasar danau"],
+                ans: 0,
+                exp: "Cahaya matahari terhalang sehingga tumbuhan air di dasar tidak bisa berfotosintesis menghasilkan oksigen."
+            },
+            {
+                sub: "Pengurai (Dekomposer)",
+                q: "Apa yang akan terjadi di bumi jika tidak ada organisme pengurai (jamur dan bakteri)?",
+                opts: ["Tanah akan semakin subur dengan sendirinya", "Sampah organik dan bangkai makhluk hidup akan menumpuk serta tanah kekurangan unsur hara", "Tumbuhan tumbuh tanpa membutuhkan mineral", "Semua hewan menjadi herbivora"],
+                ans: 1,
+                exp: "Tanpa dekomposer, siklus materi terhenti dan sampah organik tidak terurai kembali ke tanah."
+            },
+            {
+                sub: "Harmoni Ekosistem",
+                q: "Tindakan sederhana siswa di rumah untuk ikut menjaga keseimbangan ekosistem adalah...",
+                opts: ["Membuang sampah plastik ke selokan", "Memilah sampah, menghemat air, dan menanam tanaman di pekarangan", "Membiarkan keran air menyala terus", "Menangkapi semua kupu-kupu di taman"],
+                ans: 1,
+                exp: "Mengurangi sampah plastik dan merawat tanaman mendukung kelestarian lingkungan sekitar."
+            }
+        ],
+        // BAB 4: Melihat karena Cahaya, Mendengar karena Bunyi
+        4: [
+            {
+                sub: "Sifat-sifat Cahaya",
+                q: "Cahaya matahari dapat masuk ke dalam kamar melalui jendela kaca yang bening. Hal ini menunjukkan bahwa cahaya...",
+                opts: ["Tidak dapat menembus benda apa pun", "Dapat menembus benda bening (transparan)", "Selalu berbelok arah", "Berhenti di kaca"],
+                ans: 1,
+                exp: "Benda bening seperti kaca jendela dan air jernih meneruskan hampir seluruh cahaya yang datang."
+            },
+            {
+                sub: "Sifat-sifat Cahaya",
+                q: "Cermin cembung sering dipasang di tikungan jalan raya yang tajam maupun digunakan sebagai kaca spion kendaraan karena...",
+                opts: ["Memperbesar bayangan benda hingga 100 kali", "Memberikan area pandang yang lebih luas dengan bayangan tegak dan diperkecil", "Menyerap semua cahaya kendaraan", "Membuat benda terlihat terbalik"],
+                ans: 1,
+                exp: "Cermin cembung menyebarkan cahaya sehingga pengemudi dapat melihat area belakang/tikungan dengan lebih luas."
+            },
+            {
+                sub: "Bagian dan Fungsi Mata",
+                q: "Bagian bening di bagian paling depan bola mata yang berfungsi melindungi mata dan meneruskan cahaya masuk pertama kali adalah...",
+                opts: ["Kornea", "Retina", "Saraf mata", "Otot siliaris"],
+                ans: 0,
+                exp: "Kornea adalah selaput bening terluar yang memfokuskan cahaya awal menuju pupil dan lensa."
+            },
+            {
+                sub: "Bagian dan Fungsi Mata",
+                q: "Kemampuan lensa mata untuk menebal dan menipis agar bayangan benda jatuh tepat di retina disebut...",
+                opts: ["Daya akomodasi mata", "Refleks pupil", "Dispersi cahaya", "Resonansi"],
+                ans: 0,
+                exp: "Daya akomodasi membuat kita bisa melihat jelas benda yang jaraknya dekat maupun jauh."
+            },
+            {
+                sub: "Sifat-sifat Bunyi",
+                q: "Pemantulan bunyi yang terdengar jelas setelah bunyi asli selesai diucapkan (misalnya saat berteriak di tebing gunung) disebut...",
+                opts: ["Gaung (kerdam)", "Gema", "Penyerapan", "Refraksi"],
+                ans: 1,
+                exp: "Gema terjadi ketika jarak dinding pemantul jauh sehingga pantulan suara terdengar utuh setelah suara asli."
+            },
+            {
+                sub: "Pemanfaatan Pemantulan Bunyi",
+                q: "Hewan kelelawar dan lumba-lumba memanfaatkan pemantulan gelombang bunyi ultrasonik untuk mengetahui arah dan mangsa. Kemampuan ini disebut...",
+                opts: ["Fotosintesis", "Ekolokasi", "Mimikri", "Hibernasi"],
+                ans: 1,
+                exp: "Ekolokasi adalah sistem sonar alami menggunakan pantulan bunyi frekuensi tinggi."
+            },
+            {
+                sub: "Bagian dan Fungsi Telinga",
+                q: "Selaput tipis di batas telinga luar dan telinga tengah yang akan bergetar ketika menerima gelombang suara adalah...",
+                opts: ["Gendang telinga (membran timpani)", "Saluran setengah lingkaran", "Daun telinga", "Koklea"],
+                ans: 0,
+                exp: "Gendang telinga bergetar mengikuti frekuensi suara yang masuk dan meneruskannya ke tulang pendengaran."
+            },
+            {
+                sub: "Bagian dan Fungsi Telinga",
+                q: "Selain sebagai indra pendengaran, telinga bagian dalam juga memiliki tiga saluran setengah lingkaran yang berfungsi sebagai...",
+                opts: ["Alat keseimbangan tubuh", "Penghasil suara", "Pengatur cahaya mata", "Penyaring udara pernapasan"],
+                ans: 0,
+                exp: "Tiga saluran setengah lingkaran menjaga keseimbangan posisi tubuh saat bergerak atau berputar."
+            },
+            {
+                sub: "Bagian dan Fungsi Telinga",
+                q: "Saluran yang menghubungkan rongga telinga tengah dengan rongga mulut/faring untuk menyeimbangkan tekanan udara di gendang telinga adalah...",
+                opts: ["Saluran Eustachius", "Koklea", "Tulang sanggurdi", "Saraf auditori"],
+                ans: 0,
+                exp: "Saluran Eustachius menjaga tekanan udara di kedua sisi gendang telinga tetap seimbang (misalnya saat naik pesawat)."
+            },
+            {
+                sub: "Cahaya dan Penglihatan",
+                q: "Kita dapat melihat sebuah buku di atas meja karena...",
+                opts: ["Buku memancarkan cahaya sendiri", "Cahaya dari lampu/matahari mengenai buku lalu dipantulkan masuk ke mata kita", "Mata kita memancarkan sinar laser", "Udara di sekitar buku menyala"],
+                ans: 1,
+                exp: "Benda tidak bercahaya terlihat karena memantulkan cahaya dari sumber cahaya menuju mata kita."
+            }
+        ]
+    }
+};
+
+/**
+ * ============================================================================
+ * KONFIGURASI TEMA VISUAL PER BAB & PER PAKET (DARK MODE NEON & MIDNIGHT)
+ * ============================================================================
+ */
+const BAB_THEMES = {
+    1: { // Paket 1: Dunia Malam Tropis & Neon Hangat
+        1: {
+            title: "Bab 1: Indonesiaku Kaya Raya",
+            sub: "Kondisi Geografis & Maritim",
+            skyTop: "#020617", skyMid: "#0f172a", skyBot: "#064e3b",
+            sunColor: "#fde047", sunGlow: "rgba(253, 224, 71, 0.28)",
+            hillBack: "#065f46", hillFront: "#047857",
+            ground: "#10b981", groundHighlight: "#6ee7b7", dirt: "#1e293b", dirtPattern: "#0f172a",
+            plat: "#f59e0b", platHighlight: "#fde68a",
+            icon: "🗺️", deco: "mountain"
+        },
+        2: {
+            title: "Bab 2: Daerahku Kebanggaanku",
+            sub: "Aktivitas Ekonomi & Budaya",
+            skyTop: "#090d16", skyMid: "#1e1b4b", skyBot: "#451a03",
+            sunColor: "#fdba74", sunGlow: "rgba(251, 146, 60, 0.28)",
+            hillBack: "#78350f", hillFront: "#92400e",
+            ground: "#f59e0b", groundHighlight: "#fde047", dirt: "#1c1917", dirtPattern: "#0c0a09",
+            plat: "#8b5cf6", platHighlight: "#c4b5fd",
+            icon: "🏛️", deco: "market"
+        },
+        3: {
+            title: "Bab 3: Harmoni dalam Ekosistem",
+            sub: "Rantai Makanan & Alam",
+            skyTop: "#020617", skyMid: "#022c22", skyBot: "#14532d",
+            sunColor: "#d9f99d", sunGlow: "rgba(132, 204, 22, 0.28)",
+            hillBack: "#166534", hillFront: "#15803d",
+            ground: "#84cc16", groundHighlight: "#bef264", dirt: "#18181b", dirtPattern: "#09090b",
+            plat: "#14b8a6", platHighlight: "#5eead4",
+            icon: "🌿", deco: "forest"
+        },
+        4: {
+            title: "Bab 4: Cahaya & Bunyi",
+            sub: "Indra Penglihatan & Pendengaran",
+            skyTop: "#09090b", skyMid: "#2e1065", skyBot: "#500724",
+            sunColor: "#f5d0fe", sunGlow: "rgba(217, 70, 239, 0.32)",
+            hillBack: "#581c87", hillFront: "#6b21a8",
+            ground: "#d946ef", groundHighlight: "#f0abfc", dirt: "#1e1b4b", dirtPattern: "#0f172a",
+            plat: "#06b6d4", platHighlight: "#67e8f9",
+            icon: "🌈", deco: "prism"
+        }
+    },
+    2: { // Paket 2: Dunia Tengah Malam & Aurora Cyberpunk
+        1: {
+            title: "Bab 1: Indonesiaku Kaya Raya",
+            sub: "Misi Geografis Kepulauan",
+            skyTop: "#020617", skyMid: "#0c4a6e", skyBot: "#134e4a",
+            sunColor: "#e0f2fe", sunGlow: "rgba(56, 189, 248, 0.3)",
+            hillBack: "#075985", hillFront: "#0f766e",
+            ground: "#14b8a6", groundHighlight: "#99f6e4", dirt: "#0f172a", dirtPattern: "#020617",
+            plat: "#f43f5e", platHighlight: "#fda4af",
+            icon: "🧭", deco: "mountain"
+        },
+        2: {
+            title: "Bab 2: Daerahku Kebanggaanku",
+            sub: "Misi Ekonomi & Warisan",
+            skyTop: "#09090b", skyMid: "#4c0519", skyBot: "#7c2d12",
+            sunColor: "#fde047", sunGlow: "rgba(251, 146, 60, 0.3)",
+            hillBack: "#881337", hillFront: "#9d174d",
+            ground: "#fb923c", groundHighlight: "#fed7aa", dirt: "#18181b", dirtPattern: "#09090b",
+            plat: "#10b981", platHighlight: "#6ee7b7",
+            icon: "🏮", deco: "market"
+        },
+        3: {
+            title: "Bab 3: Harmoni dalam Ekosistem",
+            sub: "Misi Rimba Kunang-kunang",
+            skyTop: "#020617", skyMid: "#022c22", skyBot: "#064e3b",
+            sunColor: "#fef9c3", sunGlow: "rgba(52, 211, 153, 0.3)",
+            hillBack: "#064e3b", hillFront: "#047857",
+            ground: "#10b981", groundHighlight: "#a7f3d0", dirt: "#09090b", dirtPattern: "#020617",
+            plat: "#eab308", platHighlight: "#fef08a",
+            icon: "🦉", deco: "forest"
+        },
+        4: {
+            title: "Bab 4: Cahaya & Bunyi",
+            sub: "Misi Neon & Gelombang",
+            skyTop: "#030712", skyMid: "#1e1b4b", skyBot: "#701a75",
+            sunColor: "#38bdf8", sunGlow: "rgba(219, 39, 119, 0.35)",
+            hillBack: "#3b0764", hillFront: "#581c87",
+            ground: "#06b6d4", groundHighlight: "#a5f3fc", dirt: "#0f172a", dirtPattern: "#020617",
+            plat: "#f43f5e", platHighlight: "#fda4af",
+            icon: "⚡", deco: "prism"
+        }
+    }
+};
+
+/**
+ * ============================================================================
+ * STATE PERMAINAN & PROGRES PENGGUNA
+ * ============================================================================
+ */
+function createEmptyPackageProgress() {
+    return {
+        babs: {
+            1: { unlocked: true, completed: false, answers: Array(10).fill(null) },
+            2: { unlocked: false, completed: false, answers: Array(10).fill(null) },
+            3: { unlocked: false, completed: false, answers: Array(10).fill(null) },
+            4: { unlocked: false, completed: false, answers: Array(10).fill(null) }
+        }
+    };
+}
+
+const gameState = {
+    screen: 'menu', // 'menu' | 'map' | 'playing' | 'quiz' | 'bab_complete' | 'report'
+    activePackage: 1,
+    activeBab: 1,
+    activeQuestionIdx: 0,
+    progress: {
+        1: createEmptyPackageProgress(),
+        2: createEmptyPackageProgress()
+    }
+};
+
+/**
+ * ============================================================================
+ * ENGINE PLATFORMER ALA SUPER CAT TALES (CANVAS)
+ * ============================================================================
+ */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let canvasW = 1000;
+let canvasH = 600;
+
+function resizeCanvas() {
+    const wrapper = document.getElementById('game-wrapper');
+    if (!wrapper) return;
+    canvasW = wrapper.clientWidth || window.innerWidth;
+    canvasH = wrapper.clientHeight || window.innerHeight;
+    canvas.width = canvasW;
+    canvas.height = canvasH;
+}
+window.addEventListener('resize', resizeCanvas);
+
+// Input State
+const keys = { left: false, right: false, action: false };
+
+// Player Kucing
+const player = {
+    x: 80,
+    y: 300,
+    w: 44,
+    h: 40,
+    vx: 0,
+    vy: 0,
+    facing: 1, // 1 = kanan, -1 = kiri
+    onGround: false,
+    wasOnGround: false,
+    jumpCount: 0,
+    dashTimer: 0,
+    dashCooldown: 0,
+    invulnTimer: 0,
+    walkCycle: 0
+};
+
+// Entitas Level
+let levelData = {
+    platforms: [],
+    bells: [],
+    enemies: [],
+    particles: [],
+    levelWidth: 3400,
+    groundY: 460
+};
+
+let camera = { x: 0 };
+
+/**
+ * ============================================================================
+ * KONTROL KEYBOARD & SENTUH (MOBILE/TABLET)
+ * ============================================================================
+ */
+window.addEventListener('keydown', (e) => {
+    if (gameState.screen !== 'playing') return;
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        if (!keys.action) {
+            keys.action = true;
+            triggerCatAction();
+        }
+        e.preventDefault();
+    }
+});
+
+window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') keys.action = false;
+});
+
+function setupTouchControls() {
+    const btnLeft = document.getElementById('btn-left');
+    const btnRight = document.getElementById('btn-right');
+    const btnAction = document.getElementById('btn-action');
+
+    const bindHold = (el, keyName) => {
+        el.addEventListener('touchstart', (e) => { e.preventDefault(); keys[keyName] = true; }, { passive: false });
+        el.addEventListener('touchend', (e) => { e.preventDefault(); keys[keyName] = false; }, { passive: false });
+        el.addEventListener('mousedown', () => { keys[keyName] = true; });
+        el.addEventListener('mouseup', () => { keys[keyName] = false; });
+        el.addEventListener('mouseleave', () => { keys[keyName] = false; });
+    };
+
+    bindHold(btnLeft, 'left');
+    bindHold(btnRight, 'right');
+
+    btnAction.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        triggerCatAction();
+    }, { passive: false });
+    btnAction.addEventListener('mousedown', () => {
+        triggerCatAction();
+    });
+}
+setupTouchControls();
+
+/**
+ * Aksi Khusus Kucing:
+ * - Paket 1 (Kucing Oren): Cat Dash (menerjang cepat & menghancurkan musuh)
+ * - Paket 2 (Kucing Ninja): Ninja Jump / Double Jump di udara
+ */
+function triggerCatAction() {
+    if (gameState.screen !== 'playing') return;
+
+    if (gameState.activePackage === 1) {
+        if (player.dashCooldown <= 0) {
+            player.dashTimer = 14;
+            player.dashCooldown = 35;
+            player.vx = player.facing * 13;
+            player.vy = -2.5;
+            playTone(520, 'triangle', 0.14, 0.12);
+            spawnParticles(player.x + player.w / 2, player.y + player.h / 2, '#fbbf24', 10);
+        }
+    } else {
+        if (player.onGround) {
+            player.vy = -12.5;
+            player.onGround = false;
+            player.jumpCount = 1;
+            playTone(440, 'sine', 0.15, 0.12);
+            spawnParticles(player.x + player.w / 2, player.y + player.h, '#a5b4fc', 8);
+        } else if (player.jumpCount < 2) {
+            player.vy = -11.5;
+            player.jumpCount = 2;
+            playTone(620, 'sine', 0.16, 0.12);
+            spawnParticles(player.x + player.w / 2, player.y + player.h, '#818cf8', 12);
+        }
+    }
+}
+
+function spawnParticles(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+        levelData.particles.push({
+            x, y,
+            vx: (Math.random() - 0.5) * 6,
+            vy: (Math.random() - 0.8) * 5,
+            size: 3 + Math.random() * 4,
+            color,
+            life: 24 + Math.random() * 12
+        });
+    }
+}
+
+/**
+ * ============================================================================
+ * NAVIGASI LAYAR & TAMPILAN PETA BAB
+ * ============================================================================
+ */
+function hideAllOverlays() {
+    document.getElementById('screen-menu').classList.add('hidden');
+    document.getElementById('screen-map').classList.add('hidden');
+    document.getElementById('screen-report').classList.add('hidden');
+    document.getElementById('modal-quiz').classList.add('hidden');
+    document.getElementById('modal-bab-complete').classList.add('hidden');
+    document.getElementById('hud-top').classList.add('hidden');
+    document.getElementById('hud-mechanic-hint').classList.add('hidden');
+    document.getElementById('touch-controls').classList.add('hidden');
+}
+
+function showMenu() {
+    gameState.screen = 'menu';
+    hideAllOverlays();
+    document.getElementById('screen-menu').classList.remove('hidden');
+}
+
+function selectPackage(pkgId) {
+    initAudio();
+    playTone(580, 'triangle', 0.12, 0.1);
+    gameState.activePackage = pkgId;
+    returnToMap();
+}
+
+function returnToMap() {
+    gameState.screen = 'map';
+    hideAllOverlays();
+    renderBabMap();
+    document.getElementById('screen-map').classList.remove('hidden');
+}
+
+function renderBabMap() {
+    const pkg = gameState.activePackage;
+    const pkgProg = gameState.progress[pkg];
+    const label = document.getElementById('map-pkg-label');
+    label.textContent = pkg === 1
+        ? "PAKET 1: PETUALANGAN KUCING OREN"
+        : "PAKET 2: MISI KUCING NINJA MALAM";
+    label.className = `${pkg === 1 ? 'bg-amber-500 text-slate-950' : 'bg-indigo-600 text-white'} font-game font-bold text-xs px-3 py-1 rounded-full`;
+
+    const container = document.getElementById('bab-cards-container');
+    container.innerHTML = '';
+
+    for (let b = 1; b <= 4; b++) {
+        const theme = BAB_THEMES[pkg][b];
+        const babData = pkgProg.babs[b];
+        const unlocked = babData.unlocked;
+        const completed = babData.completed;
+        const answeredCount = babData.answers.filter(a => a !== null).length;
+        const correctCount = babData.answers.filter(a => a && a.isCorrect).length;
+
+        const card = document.createElement('div');
+        card.className = `rounded-3xl p-4 sm:p-5 border-2 transition flex flex-col justify-between shadow-xl ${
+            unlocked
+                ? 'bg-slate-900/95 border-slate-700 hover:border-amber-400 cursor-pointer transform hover:-translate-y-1'
+                : 'bg-slate-950/80 border-slate-800/80 opacity-65 cursor-not-allowed'
+        }`;
+
+        card.innerHTML = `
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-game font-bold text-xs px-3 py-1 rounded-full ${
+                        completed ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : unlocked ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'bg-slate-800 text-slate-400'
+                    }">
+                        ${completed ? '✅ SELESAI' : unlocked ? '🔓 TERBUKA' : '🔒 TERKUNCI'}
+                    </span>
+                    <span class="text-2xl sm:text-3xl">${unlocked ? theme.icon : '🔒'}</span>
+                </div>
+                <h3 class="font-game text-lg sm:text-xl font-bold text-white">${theme.title}</h3>
+                <p class="text-xs sm:text-sm text-slate-400 mb-3">${theme.sub}</p>
+            </div>
+            <div>
+                <div class="flex justify-between text-xs font-bold text-slate-400 mb-1">
+                    <span>Progres: ${answeredCount}/10 Soal</span>
+                    <span class="text-emerald-400">Benar: ${correctCount}</span>
+                </div>
+                <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden mb-3">
+                    <div class="bg-emerald-500 h-full transition-all" style="width: ${(answeredCount / 10) * 100}%"></div>
+                </div>
+                <button class="w-full py-2.5 px-4 rounded-xl font-game font-bold text-xs sm:text-sm ${
+                    unlocked
+                        ? (pkg === 1 ? 'btn-3d btn-3d-amber bg-amber-500 text-slate-950' : 'btn-3d btn-3d-indigo bg-indigo-600 text-white')
+                        : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                }">
+                    ${unlocked ? (completed ? 'MAIN ULANG BAB INI 🔄' : 'MULAI PETUALANGAN ▶') : 'SELESAIKAN BAB SEBELUMNYA'}
+                </button>
+            </div>
+        `;
+
+        if (unlocked) {
+            card.onclick = () => startBab(b);
+        }
+        container.appendChild(card);
+    }
+}
+
+/**
+ * ============================================================================
+ * MEMULAI BAB & MEMBANGUN LEVEL PLATFORMER
+ * ============================================================================
+ */
+function startBab(babNum) {
+    const pkg = gameState.activePackage;
+    if (!gameState.progress[pkg].babs[babNum].unlocked) return;
+
+    gameState.activeBab = babNum;
+    gameState.screen = 'playing';
+    resizeCanvas();
+    hideAllOverlays();
+
+    // Tampilkan HUD
+    document.getElementById('hud-top').classList.remove('hidden');
+    document.getElementById('hud-mechanic-hint').classList.remove('hidden');
+    document.getElementById('touch-controls').classList.remove('hidden');
+
+    const theme = BAB_THEMES[pkg][babNum];
+    const pkgBadge = document.getElementById('hud-pkg-badge');
+    pkgBadge.textContent = `PAKET ${pkg}`;
+    pkgBadge.className = `text-[10px] sm:text-xs font-extrabold px-2 py-0.5 rounded-md ${pkg === 1 ? 'bg-amber-500 text-slate-950' : 'bg-indigo-600 text-white'}`;
+    document.getElementById('hud-bab-title').textContent = theme.title;
+
+    // Atur petunjuk & tombol aksi sesuai paket
+    const btnAction = document.getElementById('btn-action');
+    if (pkg === 1) {
+        document.getElementById('hud-mechanic-icon').textContent = "🐈";
+        document.getElementById('hud-mechanic-text').textContent = "Paket 1 (Auto-Jump Tepi): Lari melewati tepi jurang otomatis melompat! Tekan [SPASI] untuk Cat Dash.";
+        document.getElementById('btn-action-icon').textContent = "⚡";
+        document.getElementById('btn-action-label').textContent = "DASH";
+        btnAction.className = "px-5 h-14 sm:h-16 rounded-2xl bg-amber-500 active:bg-amber-400 border-2 border-amber-300 shadow-lg flex flex-col items-center justify-center text-slate-950 font-game font-bold select-none touch-none";
+    } else {
+        document.getElementById('hud-mechanic-icon').textContent = "🐈‍⬛";
+        document.getElementById('hud-mechanic-text').textContent = "Paket 2 (Ninja Double-Jump): Tekan [SPASI / ATAS] untuk lompat hingga 2x di udara!";
+        document.getElementById('btn-action-icon').textContent = "⬆️";
+        document.getElementById('btn-action-label').textContent = "LOMPAT 2X";
+        btnAction.className = "px-5 h-14 sm:h-16 rounded-2xl bg-indigo-600 active:bg-indigo-500 border-2 border-indigo-400 shadow-lg flex flex-col items-center justify-center text-white font-game font-bold select-none touch-none";
+    }
+
+    buildLevelGeometry(pkg, babNum);
+    updateHUD();
+}
+
+function buildLevelGeometry(pkg, babNum) {
+    const gY = Math.max(360, canvasH - 115);
+    levelData.groundY = gY;
+    levelData.platforms = [];
+    levelData.bells = [];
+    levelData.enemies = [];
+    levelData.particles = [];
+
+    const answers = gameState.progress[pkg].babs[babNum].answers;
+
+    // Reset posisi kucing
+    player.x = 70;
+    player.y = gY - player.h - 10;
+    player.vx = 0;
+    player.vy = 0;
+    player.facing = 1;
+    player.onGround = false;
+    player.jumpCount = 0;
+    player.dashTimer = 0;
+    camera.x = 0;
+
+    let curX = 0;
+    const segmentStep = 330;
+
+    // Platform awal aman
+    levelData.platforms.push({ x: 0, y: gY, w: 300, h: 200, type: 'ground' });
+    curX = 300;
+
+    // Bangun 10 segmen untuk 10 Lonceng Soal
+    for (let i = 0; i < 10; i++) {
+        const gap = pkg === 1 ? 65 + (i % 2) * 20 : 80 + (i % 3) * 20;
+        curX += gap;
+
+        const segW = segmentStep - gap;
+        levelData.platforms.push({ x: curX, y: gY, w: segW, h: 200, type: 'ground' });
+
+        // Tambahkan pijakan melayang
+        const floatY = gY - (pkg === 1 ? 95 : 115 + (i % 2) * 35);
+        const floatW = 120;
+        const floatX = curX + (segW - floatW) / 2;
+        levelData.platforms.push({ x: floatX, y: floatY, w: floatW, h: 22, type: 'floating' });
+
+        // Posisi Lonceng Soal
+        const bellOnHigh = (pkg === 2 && i % 2 === 1) || (pkg === 1 && i % 3 === 1);
+        const bellX = floatX + floatW / 2 - 18;
+        const bellY = bellOnHigh ? floatY - 46 : gY - 46;
+
+        levelData.bells.push({
+            index: i,
+            x: bellX,
+            y: bellY,
+            w: 36,
+            h: 36,
+            answered: answers[i] !== null,
+            bobOffset: i * 0.7
+        });
+
+        // Tambahkan musuh patroli kecil (kepiting/kelelawar mini)
+        if (i % 2 === 1) {
+            levelData.enemies.push({
+                x: curX + 40,
+                y: gY - 28,
+                w: 32,
+                h: 28,
+                minX: curX + 20,
+                maxX: curX + segW - 52,
+                vx: (1.3 + babNum * 0.2) * (i % 4 === 1 ? 1 : -1),
+                defeated: false
+            });
+        }
+
+        curX += segW;
+    }
+
+    // Area akhir (Gerbang Bendera Finish)
+    curX += 50;
+    levelData.platforms.push({ x: curX, y: gY, w: 350, h: 200, type: 'ground' });
+    levelData.levelWidth = curX + 350;
+}
+
+function updateHUD() {
+    const pkg = gameState.activePackage;
+    const bab = gameState.activeBab;
+    const answers = gameState.progress[pkg].babs[bab].answers;
+    const answered = answers.filter(a => a !== null).length;
+    const correct = answers.filter(a => a && a.isCorrect).length;
+
+    document.getElementById('hud-q-progress').textContent = `${answered} / 10 Terjawab`;
+    document.getElementById('hud-score').textContent = `${correct}`;
+}
+
+/**
+ * ============================================================================
+ * LOGIKA KUIS SOAL & PEMBAHASAN RINGKAS
+ * ============================================================================
+ */
+function openQuestionModal(qIdx) {
+    gameState.screen = 'quiz';
+    gameState.activeQuestionIdx = qIdx;
+    keys.left = false;
+    keys.right = false;
+
+    const pkg = gameState.activePackage;
+    const bab = gameState.activeBab;
+    const qObj = QUESTION_BANK[pkg][bab][qIdx];
+
+    playTone(740, 'sine', 0.1, 0.12);
+    setTimeout(() => playTone(980, 'sine', 0.18, 0.12), 90);
+
+    document.getElementById('quiz-bab-badge').textContent = `PAKET ${pkg} • BAB ${bab} • SOAL ${qIdx + 1} DARI 10`;
+    document.getElementById('quiz-subbab-badge').textContent = `Subbab: ${qObj.sub}`;
+    document.getElementById('quiz-number-pill').textContent = `#${qIdx + 1}`;
+    document.getElementById('quiz-question-text').textContent = qObj.q;
+
+    const fbBox = document.getElementById('quiz-feedback-box');
+    fbBox.classList.add('hidden');
+    document.getElementById('btn-quiz-continue').classList.add('hidden');
+
+    const optsContainer = document.getElementById('quiz-options-container');
+    optsContainer.innerHTML = '';
+
+    const letters = ['A', 'B', 'C', 'D'];
+    qObj.opts.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.className = "w-full text-left p-3 sm:p-3.5 rounded-2xl border-2 border-slate-700 hover:border-amber-400 bg-slate-800/90 hover:bg-slate-800 transition flex items-start gap-3 font-semibold text-xs sm:text-sm text-slate-100";
+        btn.innerHTML = `
+            <span class="w-7 h-7 rounded-xl bg-slate-900 border border-slate-700 font-game font-bold text-amber-400 flex items-center justify-center shrink-0">${letters[idx]}</span>
+            <span class="pt-0.5">${optText}</span>
+        `;
+        btn.onclick = () => submitQuizAnswer(idx);
+        optsContainer.appendChild(btn);
+    });
+
+    document.getElementById('modal-quiz').classList.remove('hidden');
+}
+
+function submitQuizAnswer(chosenIdx) {
+    const pkg = gameState.activePackage;
+    const bab = gameState.activeBab;
+    const qIdx = gameState.activeQuestionIdx;
+    const qObj = QUESTION_BANK[pkg][bab][qIdx];
+    const isCorrect = chosenIdx === qObj.ans;
+
+    gameState.progress[pkg].babs[bab].answers[qIdx] = {
+        chosen: chosenIdx,
+        isCorrect: isCorrect
+    };
+
+    const bell = levelData.bells[qIdx];
+    if (bell) bell.answered = true;
+
+    if (isCorrect) {
+        playTone(660, 'triangle', 0.12, 0.12);
+        setTimeout(() => playTone(880, 'triangle', 0.2, 0.12), 100);
+        spawnParticles(player.x + player.w / 2, player.y, '#10b981', 16);
+    } else {
+        playTone(220, 'sawtooth', 0.2, 0.1);
+        setTimeout(() => playTone(165, 'sawtooth', 0.25, 0.1), 130);
+    }
+
+    const letters = ['A', 'B', 'C', 'D'];
+    const optsContainer = document.getElementById('quiz-options-container');
+    const buttons = optsContainer.querySelectorAll('button');
+    buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        btn.classList.remove('hover:border-amber-400', 'hover:bg-slate-800');
+        if (idx === qObj.ans) {
+            btn.classList.add('border-emerald-500', 'bg-emerald-950/80', 'text-emerald-200');
+        } else if (idx === chosenIdx && !isCorrect) {
+            btn.classList.add('border-rose-500', 'bg-rose-950/80', 'text-rose-200');
+        } else {
+            btn.classList.add('opacity-45');
+        }
+    });
+
+    const fbBox = document.getElementById('quiz-feedback-box');
+    const fbTitle = document.getElementById('quiz-feedback-title');
+    const fbExp = document.getElementById('quiz-feedback-explanation');
+
+    fbBox.classList.remove('hidden', 'bg-emerald-950/80', 'border-emerald-500/60', 'text-emerald-200', 'bg-rose-950/80', 'border-rose-500/60', 'text-rose-200');
+
+    if (isCorrect) {
+        fbBox.classList.add('bg-emerald-950/80', 'border-emerald-500/60', 'text-emerald-200');
+        fbTitle.textContent = "🎉 Jawaban Benar! Hebat!";
+        fbExp.textContent = `Tepat sekali! Jawaban yang benar adalah ${letters[qObj.ans]}. ${qObj.opts[qObj.ans]}.`;
+    } else {
+        fbBox.classList.add('bg-rose-950/80', 'border-rose-500/60', 'text-rose-200');
+        fbTitle.textContent = `❌ Kurang Tepat! Kunci Jawaban: ${letters[qObj.ans]}`;
+        fbExp.innerHTML = `<strong>Pembahasan Ringkas:</strong> ${qObj.exp}`;
+    }
+
+    document.getElementById('btn-quiz-continue').classList.remove('hidden');
+    updateHUD();
+}
+
+function closeQuizModal() {
+    document.getElementById('modal-quiz').classList.add('hidden');
+
+    const pkg = gameState.activePackage;
+    const bab = gameState.activeBab;
+    const answers = gameState.progress[pkg].babs[bab].answers;
+    const allAnswered = answers.every(a => a !== null);
+
+    if (allAnswered) {
+        handleBabFinished();
+    } else {
+        gameState.screen = 'playing';
+    }
+}
+
+/**
+ * ============================================================================
+ * PENYELESAIAN BAB & TRANSISI LANGSUNG KE BAB BERIKUTNYA
+ * ============================================================================
+ */
+function handleBabFinished() {
+    const pkg = gameState.activePackage;
+    const bab = gameState.activeBab;
+    const babProg = gameState.progress[pkg].babs[bab];
+
+    babProg.completed = true;
+    const correctCount = babProg.answers.filter(a => a && a.isCorrect).length;
+
+    playTone(523, 'triangle', 0.12, 0.12);
+    setTimeout(() => playTone(659, 'triangle', 0.12, 0.12), 110);
+    setTimeout(() => playTone(784, 'triangle', 0.25, 0.12), 220);
+
+    if (bab < 4) {
+        gameState.progress[pkg].babs[bab + 1].unlocked = true;
+        gameState.screen = 'bab_complete';
+
+        document.getElementById('bab-complete-title').textContent = `Bab ${bab} Selesai!`;
+        document.getElementById('bab-complete-desc').innerHTML =
+            `Luar biasa! Kamu menjawab <strong class="text-emerald-400">${correctCount} dari 10</strong> soal dengan benar. Tema <strong>Bab ${bab + 1}</strong> otomatis terbuka dan siap dijalankan!`;
+        document.getElementById('bab-complete-score').textContent = `${correctCount} / 10`;
+        document.getElementById('bab-complete-next-status').textContent = `Bab ${bab + 1} Terbuka! 🔓`;
+        document.getElementById('btn-next-bab-auto').textContent = `LANGSUNG KE BAB ${bab + 1} ▶`;
+
+        document.getElementById('modal-bab-complete').classList.remove('hidden');
+    } else {
+        showFinalReport();
+    }
+}
+
+function proceedNextBab() {
+    document.getElementById('modal-bab-complete').classList.add('hidden');
+    const nextBab = gameState.activeBab + 1;
+    if (nextBab <= 4) {
+        startBab(nextBab);
+    } else {
+        showFinalReport();
+    }
+}
+
+/**
+ * ============================================================================
+ * LOOP FISIKA & RENDER DUNIA SUPER CAT TALES (CANVAS)
+ * ============================================================================
+ */
+function updatePhysics() {
+    if (gameState.screen !== 'playing') return;
+
+    const pkg = gameState.activePackage;
+    const speed = pkg === 1 ? 5.2 : 5.0;
+    const gravity = 0.58;
+
+    if (player.dashCooldown > 0) player.dashCooldown--;
+    if (player.invulnTimer > 0) player.invulnTimer--;
+
+    if (player.dashTimer > 0) {
+        player.dashTimer--;
+        player.vx = player.facing * 12.5;
+    } else {
+        if (keys.left) {
+            player.vx = -speed;
+            player.facing = -1;
+            player.walkCycle += 0.28;
+        } else if (keys.right) {
+            player.vx = speed;
+            player.facing = 1;
+            player.walkCycle += 0.28;
+        } else {
+            player.vx *= 0.72;
+            if (Math.abs(player.vx) < 0.2) player.vx = 0;
+        }
+    }
+
+    player.wasOnGround = player.onGround;
+    player.x += player.vx;
+
+    if (player.x < 10) player.x = 10;
+    if (player.x > levelData.levelWidth - player.w - 20) {
+        player.x = levelData.levelWidth - player.w - 20;
+    }
+
+    player.vy += gravity;
+    if (player.vy > 15) player.vy = 15;
+    player.y += player.vy;
+
+    player.onGround = false;
+
+    for (let plat of levelData.platforms) {
+        if (
+            player.vy >= 0 &&
+            player.x + player.w - 8 > plat.x &&
+            player.x + 8 < plat.x + plat.w &&
+            player.y + player.h >= plat.y &&
+            player.y + player.h - player.vy <= plat.y + 18
+        ) {
+            player.y = plat.y - player.h;
+            player.vy = 0;
+            player.onGround = true;
+            player.jumpCount = 0;
+        }
+    }
+
+    // Mekanik Paket 1: Auto-Jump saat berlari melewati tepi platform
+    if (pkg === 1 && player.wasOnGround && !player.onGround && player.vy >= 0 && Math.abs(player.vx) > 2.2) {
+        player.vy = -10.8;
+        playTone(460, 'sine', 0.12, 0.08);
+        spawnParticles(player.x + player.w / 2, player.y + player.h, '#fde68a', 6);
+    }
+
+    // Jatuh ke jurang -> respawn aman di platform terdekat
+    if (player.y > canvasH + 80) {
+        playTone(200, 'sawtooth', 0.2, 0.1);
+        let safePlat = levelData.platforms[0];
+        for (let plat of levelData.platforms) {
+            if (plat.type === 'ground' && plat.x <= player.x) {
+                safePlat = plat;
+            }
+        }
+        player.x = safePlat.x + 30;
+        player.y = safePlat.y - player.h - 20;
+        player.vy = 0;
+        player.vx = 0;
+    }
+
+    // Update Musuh Patroli
+    for (let en of levelData.enemies) {
+        if (en.defeated) continue;
+        en.x += en.vx;
+        if (en.x <= en.minX || en.x >= en.maxX) en.vx *= -1;
+
+        if (
+            player.x + player.w - 6 > en.x &&
+            player.x + 6 < en.x + en.w &&
+            player.y + player.h - 4 > en.y &&
+            player.y + 6 < en.y + en.h
+        ) {
+            const stomping = player.vy > 1 && (player.y + player.h - player.vy) <= en.y + 14;
+            const dashing = player.dashTimer > 0;
+
+            if (stomping || dashing) {
+                en.defeated = true;
+                player.vy = -8.5;
+                playTone(620, 'triangle', 0.14, 0.12);
+                spawnParticles(en.x + en.w / 2, en.y + en.h / 2, '#f43f5e', 14);
+            } else if (player.invulnTimer <= 0) {
+                player.invulnTimer = 45;
+                player.vy = -7;
+                player.vx = -player.facing * 6;
+                playTone(240, 'sawtooth', 0.18, 0.1);
+            }
+        }
+    }
+
+    // Cek Tabrakan dengan Lonceng Soal
+    for (let bell of levelData.bells) {
+        if (bell.answered) continue;
+        if (
+            player.x + player.w > bell.x &&
+            player.x < bell.x + bell.w &&
+            player.y + player.h > bell.y &&
+            player.y < bell.y + bell.h
+        ) {
+            openQuestionModal(bell.index);
+            break;
+        }
+    }
+
+    // Update Partikel
+    for (let i = levelData.particles.length - 1; i >= 0; i--) {
+        const p = levelData.particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.2;
+        p.life--;
+        if (p.life <= 0) levelData.particles.splice(i, 1);
+    }
+
+    // Kamera mengikuti kucing dengan halus
+    const targetCamX = player.x - canvasW * 0.35;
+    camera.x += (targetCamX - camera.x) * 0.12;
+    if (camera.x < 0) camera.x = 0;
+    if (camera.x > levelData.levelWidth - canvasW) {
+        camera.x = Math.max(0, levelData.levelWidth - canvasW);
+    }
+}
+
+function drawBackground(theme, W, H) {
+    // 1. Gradasi Langit Gelap
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+    skyGrad.addColorStop(0, theme.skyTop);
+    skyGrad.addColorStop(0.55, theme.skyMid);
+    skyGrad.addColorStop(1, theme.skyBot);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // 2. Bulan & Bintang
+    const sunX = W * 0.82 - (camera.x * 0.03) % (W * 0.5);
+    const sunY = H * 0.2;
+    ctx.fillStyle = theme.sunGlow;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 68, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = theme.sunColor;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 36, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    for (let i = 0; i < 42; i++) {
+        const sx = ((i * 197) - camera.x * 0.05) % W;
+        const sy = (i * 89) % (H * 0.58);
+        const radius = (i % 3 === 0) ? 2.2 : 1.3;
+        ctx.beginPath();
+        ctx.arc(sx < 0 ? sx + W : sx, sy, radius, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // 3. Awan Malam Parallax
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
+    for (let i = 0; i < 6; i++) {
+        const cx = ((i * 340) - camera.x * 0.12) % (W + 300) - 100;
+        const cy = 65 + (i % 3) * 42;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+        ctx.arc(cx + 24, cy - 8, 32, 0, Math.PI * 2);
+        ctx.arc(cx + 52, cy, 24, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // 4. Pelangi Neon Khusus Bab 4
+    if (theme.deco === 'prism') {
+        const rainbowColors = [
+            'rgba(244,63,94,0.35)', 'rgba(249,115,22,0.35)', 'rgba(234,179,8,0.35)',
+            'rgba(16,185,129,0.35)', 'rgba(6,182,212,0.35)', 'rgba(168,85,247,0.35)'
+        ];
+        const rx = W * 0.45 - (camera.x * 0.06) % (W * 0.4);
+        const ry = H * 0.78;
+        rainbowColors.forEach((col, idx) => {
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 10;
+            ctx.beginPath();
+            ctx.arc(rx, ry, 240 - idx * 10, Math.PI, Math.PI * 2);
+            ctx.stroke();
+        });
+    }
+
+    // 5. Bukit Lapis Belakang
+    ctx.fillStyle = theme.hillBack;
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    for (let x = 0; x <= W + 120; x += 120) {
+        const worldX = x + camera.x * 0.22;
+        const hillH = 155 + Math.sin(worldX * 0.0045) * 65 + Math.cos(worldX * 0.009) * 30;
+        ctx.lineTo(x, H - hillH);
+    }
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
+
+    // 6. Bukit Lapis Depan
+    ctx.fillStyle = theme.hillFront;
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    for (let x = 0; x <= W + 100; x += 100) {
+        const worldX = x + camera.x * 0.42;
+        const hillH = 105 + Math.cos(worldX * 0.006) * 45;
+        ctx.lineTo(x, H - hillH);
+    }
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
+}
+
+function drawWorld() {
+    const pkg = gameState.activePackage;
+    const bab = gameState.activeBab;
+    const theme = BAB_THEMES[pkg][bab] || BAB_THEMES[1][1];
+    const W = canvasW;
+    const H = canvasH;
+
+    ctx.clearRect(0, 0, W, H);
+    drawBackground(theme, W, H);
+
+    ctx.save();
+    ctx.translate(-camera.x, 0);
+
+    // 1. Platform Tanah & Pijakan Melayang
+    for (let plat of levelData.platforms) {
+        if (plat.x + plat.w < camera.x - 50 || plat.x > camera.x + W + 50) continue;
+
+        if (plat.type === 'ground') {
+            ctx.fillStyle = theme.dirt;
+            ctx.fillRect(plat.x, plat.y + 12, plat.w, plat.h);
+
+            ctx.fillStyle = theme.dirtPattern;
+            for (let bx = plat.x + 14; bx < plat.x + plat.w - 20; bx += 42) {
+                ctx.beginPath();
+                ctx.roundRect(bx, plat.y + 28, 18, 12, 6);
+                ctx.roundRect(bx + 16, plat.y + 52, 14, 10, 5);
+                ctx.fill();
+            }
+
+            ctx.fillStyle = theme.ground;
+            ctx.beginPath();
+            ctx.roundRect(plat.x, plat.y, plat.w, 18, [10, 10, 4, 4]);
+            ctx.fill();
+
+            ctx.fillStyle = theme.groundHighlight;
+            ctx.beginPath();
+            ctx.roundRect(plat.x + 4, plat.y + 2, plat.w - 8, 5, 3);
+            ctx.fill();
+        } else {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+            ctx.beginPath();
+            ctx.roundRect(plat.x + 4, plat.y + 6, plat.w, plat.h, 12);
+            ctx.fill();
+
+            ctx.fillStyle = theme.plat;
+            ctx.beginPath();
+            ctx.roundRect(plat.x, plat.y, plat.w, plat.h, 12);
+            ctx.fill();
+
+            ctx.fillStyle = theme.platHighlight;
+            ctx.beginPath();
+            ctx.roundRect(plat.x + 6, plat.y + 3, plat.w - 12, 5, 3);
+            ctx.fill();
+        }
+    }
+
+    // 2. Lonceng Soal (10 Lonceng)
+    const time = Date.now() * 0.005;
+    for (let bell of levelData.bells) {
+        if (bell.x + bell.w < camera.x - 50 || bell.x > camera.x + W + 50) continue;
+
+        const bobY = bell.answered ? 0 : Math.sin(time + bell.bobOffset) * 5;
+        const bx = bell.x + bell.w / 2;
+        const by = bell.y + bell.h / 2 + bobY;
+
+        if (!bell.answered) {
+            ctx.fillStyle = 'rgba(251, 191, 36, 0.32)';
+            ctx.beginPath();
+            ctx.arc(bx, by, 26, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.fillStyle = bell.answered ? '#10b981' : '#f59e0b';
+        ctx.strokeStyle = bell.answered ? '#6ee7b7' : '#fef08a';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(bx, by, 17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 13px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(bell.answered ? '✓' : `${bell.index + 1}`, bx, by + 1);
+    }
+
+    // 3. Musuh Patroli Mini
+    for (let en of levelData.enemies) {
+        if (en.defeated) continue;
+        if (en.x + en.w < camera.x - 50 || en.x > camera.x + W + 50) continue;
+
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath();
+        ctx.arc(en.x + en.w / 2, en.y + en.h / 2 + 2, 14, Math.PI, 0);
+        ctx.fillRect(en.x + 2, en.y + en.h / 2 + 2, en.w - 4, 10);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(en.x + 11, en.y + 13, 3.5, 0, Math.PI * 2);
+        ctx.arc(en.x + 21, en.y + 13, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(en.x + 11 + (en.vx > 0 ? 1 : -1), en.y + 13, 1.8, 0, Math.PI * 2);
+        ctx.arc(en.x + 21 + (en.vx > 0 ? 1 : -1), en.y + 13, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // 4. Karakter Kucing Menggemaskan (Kucing Oren Paket 1 / Kucing Ninja Paket 2)
+    drawCuteCat(pkg);
+
+    // 5. Partikel Efek
+    for (let p of levelData.particles) {
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.max(0, p.life / 35);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+}
+
+function drawCuteCat(pkg) {
+    if (player.invulnTimer > 0 && Math.floor(player.invulnTimer / 4) % 2 === 0) return;
+
+    const cx = player.x + player.w / 2;
+    const cy = player.y + player.h / 2;
+    const bounce = player.onGround ? Math.abs(Math.sin(player.walkCycle)) * 3 : 0;
+
+    ctx.save();
+    ctx.translate(cx, cy - bounce);
+    ctx.scale(player.facing, 1);
+
+    const mainColor = pkg === 1 ? '#f97316' : '#312e81';
+    const bellyColor = pkg === 1 ? '#fed7aa' : '#6366f1';
+
+    // Ekor Kucing
+    ctx.strokeStyle = mainColor;
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-14, 8);
+    ctx.quadraticCurveTo(-26, -2 + Math.sin(player.walkCycle) * 4, -22, -10);
+    ctx.stroke();
+
+    // Badan Bulat
+    ctx.fillStyle = mainColor;
+    ctx.beginPath();
+    ctx.roundRect(-16, -6, 32, 24, 12);
+    ctx.fill();
+
+    // Perut
+    ctx.fillStyle = bellyColor;
+    ctx.beginPath();
+    ctx.arc(4, 7, 9, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Kepala Kucing
+    ctx.fillStyle = mainColor;
+    ctx.beginPath();
+    ctx.arc(2, -10, 15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Telinga Kiri & Kanan
+    ctx.beginPath();
+    ctx.moveTo(-10, -18);
+    ctx.lineTo(-13, -30);
+    ctx.lineTo(-2, -22);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(4, -22);
+    ctx.lineTo(13, -30);
+    ctx.lineTo(14, -18);
+    ctx.closePath();
+    ctx.fill();
+
+    // Ikat Kepala Ninja untuk Paket 2
+    if (pkg === 2) {
+        ctx.fillStyle = '#e11d48';
+        ctx.fillRect(-13, -17, 29, 5);
+        ctx.beginPath();
+        ctx.moveTo(-13, -15);
+        ctx.lineTo(-23, -19);
+        ctx.lineTo(-21, -11);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    // Mata Kucing Besar & Ekspresif
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(9, -10, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(10.5, -10, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Hidung Pink Kecil
+    ctx.fillStyle = '#fb7185';
+    ctx.beginPath();
+    ctx.arc(15, -7, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Kaki Berlari
+    const legSwing = player.onGround ? Math.sin(player.walkCycle) * 5 : 4;
+    ctx.fillStyle = mainColor;
+    ctx.beginPath();
+    ctx.roundRect(-10 + legSwing, 14, 8, 7, 3);
+    ctx.roundRect(4 - legSwing, 14, 8, 7, 3);
+    ctx.fill();
+
+    ctx.restore();
+}
+
+function gameLoop() {
+    updatePhysics();
+    if (gameState.screen === 'playing' || gameState.screen === 'quiz' || gameState.screen === 'bab_complete') {
+        drawWorld();
+    }
+    requestAnimationFrame(gameLoop);
+}
+
+/**
+ * ============================================================================
+ * LAYAR RAPOR NILAI AKHIR & PEMBAHASAN RINGKAS
+ * ============================================================================
+ */
+function showFinalReport() {
+    gameState.screen = 'report';
+    hideAllOverlays();
+    document.getElementById('screen-report').classList.remove('hidden');
+
+    const pkg = gameState.activePackage;
+    const pkgProg = gameState.progress[pkg];
+
+    const pkgBadge = document.getElementById('report-pkg-badge');
+    pkgBadge.textContent = `PAKET ${pkg}`;
+    pkgBadge.className = `${pkg === 1 ? 'bg-amber-500 text-slate-950' : 'bg-indigo-600 text-white'} font-game font-bold px-3 py-0.5 rounded-lg text-xs`;
+
+    let totalCorrect = 0;
+    const summaryContainer = document.getElementById('report-bab-summary');
+    summaryContainer.innerHTML = '';
+
+    const reviewContainer = document.getElementById('report-review-list');
+    reviewContainer.innerHTML = '';
+
+    const letters = ['A', 'B', 'C', 'D'];
+    let hasWrongOrUnanswered = false;
+
+    for (let b = 1; b <= 4; b++) {
+        const bData = pkgProg.babs[b];
+        const correctInBab = bData.answers.filter(a => a && a.isCorrect).length;
+        totalCorrect += correctInBab;
+
+        const sumCard = document.createElement('div');
+        sumCard.className = "bg-slate-950/90 border-2 border-slate-800 rounded-xl p-2.5 text-center";
+        sumCard.innerHTML = `
+            <div class="text-xs font-extrabold text-slate-400">BAB ${b}</div>
+            <div class="font-game font-bold text-lg text-white">${correctInBab * 10}</div>
+            <div class="text-[11px] font-bold text-emerald-400">${correctInBab}/10 Benar</div>
+        `;
+        summaryContainer.appendChild(sumCard);
+
+        QUESTION_BANK[pkg][b].forEach((qObj, idx) => {
+            const ansObj = bData.answers[idx];
+            const isCorrect = ansObj && ansObj.isCorrect;
+
+            if (!isCorrect) {
+                hasWrongOrUnanswered = true;
+                const item = document.createElement('div');
+                item.className = "bg-rose-950/40 border-2 border-rose-500/40 rounded-2xl p-3.5 text-xs sm:text-sm";
+                const userAnsText = ansObj
+                    ? `${letters[ansObj.chosen]}. ${qObj.opts[ansObj.chosen]}`
+                    : "Belum dijawab";
+
+                item.innerHTML = `
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-extrabold text-rose-300">Bab ${b} • Soal #${idx + 1} (${qObj.sub})</span>
+                        <span class="bg-rose-500/20 text-rose-200 border border-rose-500/40 font-bold px-2 py-0.5 rounded-md text-[11px]">Perlu Evaluasi</span>
+                    </div>
+                    <p class="font-bold text-slate-100 mb-1.5">${qObj.q}</p>
+                    <div class="text-rose-400 font-semibold mb-0.5">❌ Jawabanmu: ${userAnsText}</div>
+                    <div class="text-emerald-400 font-bold mb-1.5">✅ Kunci Jawaban: ${letters[qObj.ans]}. ${qObj.opts[qObj.ans]}</div>
+                    <div class="bg-slate-950/85 border border-slate-800 rounded-xl p-2.5 text-slate-300 font-semibold">
+                        💡 <strong class="text-amber-400">Pembahasan Ringkas:</strong> ${qObj.exp}
+                    </div>
+                `;
+                reviewContainer.appendChild(item);
+            }
+        });
+    }
+
+    if (!hasWrongOrUnanswered) {
+        reviewContainer.innerHTML = `
+            <div class="bg-emerald-950/50 border-2 border-emerald-500/40 rounded-2xl p-6 text-center">
+                <div class="text-4xl mb-2">🌟🐱🏆</div>
+                <div class="font-game font-bold text-lg text-emerald-300">Sempurna! Semua 40 Soal Benar!</div>
+                <p class="text-xs sm:text-sm text-emerald-200/80 font-semibold mt-1">
+                    Kamu telah menguasai seluruh materi IPAS Kelas V Semester 1 dengan nilai 100!
+                </p>
+            </div>
+        `;
+    }
+
+    const finalScore = Math.round((totalCorrect / 40) * 100);
+    document.getElementById('report-final-score').textContent = `${finalScore}`;
+}
+
+function resetCurrentPackage() {
+    const pkg = gameState.activePackage;
+    gameState.progress[pkg] = createEmptyPackageProgress();
+    returnToMap();
+}
+
+// Mulai game pada Menu Utama & jalankan loop animasi saat halaman selesai dimuat
+window.onload = function () {
+    try {
+        resizeCanvas();
+        showMenu();
+        gameLoop();
+    } catch (err) {
+        console.error("Terjadi kesalahan saat memulai game:", err);
+    }
+};
+</script>
+</body>
+</html>
